@@ -55,13 +55,18 @@ export class AudioService {
       this.notifyListeners();
     });
 
+    let lastUpdateTime = 0;
     this.audio.addEventListener('timeupdate', () => {
       if (this.audio) {
         this.state.currentTime = this.audio.currentTime;
         if (this.audio.duration && !isNaN(this.audio.duration)) {
           this.state.duration = this.audio.duration;
         }
-        this.notifyListeners();
+        const now = Date.now();
+        if (now - lastUpdateTime > 250) {
+          lastUpdateTime = now;
+          this.notifyListeners();
+        }
       }
     });
 

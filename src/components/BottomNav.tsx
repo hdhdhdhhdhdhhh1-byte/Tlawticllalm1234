@@ -12,7 +12,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab })
     { id: 'home' as NavigationTab, label: 'الرئيسية', icon: Home },
     { id: 'listen' as NavigationTab, label: 'استمع للقراء', icon: Headphones },
     { id: 'submit' as NavigationTab, label: 'انشر تلاوتك', icon: Mic, highlight: true },
-    { id: 'featured' as NavigationTab, label: 'أبرز القراء', icon: Trophy },
     { id: 'about' as NavigationTab, label: 'عن التطبيق', icon: Info }
   ];
 

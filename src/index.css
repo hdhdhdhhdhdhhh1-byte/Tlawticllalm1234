@@ -66,3 +66,33 @@
 .wave-bar-3 { animation: waveBar 1.4s ease-in-out infinite 0.4s; }
 .wave-bar-4 { animation: waveBar 1.1s ease-in-out infinite 0.1s; }
 .wave-bar-5 { animation: waveBar 0.8s ease-in-out infinite 0.3s; }
+
+/* Rotating Glowing Border & Shimmer Effects */
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.6; filter: drop-shadow(0 0 8px rgba(85, 191, 234, 0.4)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 16px rgba(242, 201, 107, 0.7)); }
+}
+
+@keyframes floatPetal {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  20% { opacity: 0.8; }
+  80% { opacity: 0.8; }
+  100% { transform: translateY(-30px) rotate(45deg); opacity: 0; }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 8s linear infinite;
+}
+
+.animate-glow-pulse {
+  animation: glowPulse 3s ease-in-out infinite;
+}
+
+.animate-float-petal {
+  animation: floatPetal 4s ease-in-out infinite;
+}

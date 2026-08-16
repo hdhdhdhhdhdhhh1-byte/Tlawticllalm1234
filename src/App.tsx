@@ -15,8 +15,6 @@ import { audioService } from './services/AudioService';
 import { Header } from './components/Header';
 import { BottomNav } from './components/BottomNav';
 import { HeroSection } from './components/HeroSection';
-import { CompetitionsCarousel } from './components/CompetitionsCarousel';
-import { LatestHonorsSection } from './components/LatestHonorsSection';
 import { HomeActions } from './components/HomeActions';
 import { RecitationCard } from './components/RecitationCard';
 import { ReciterCard } from './components/ReciterCard';
@@ -33,7 +31,7 @@ import { AdminControlPanel } from './components/admin/AdminControlPanel';
 import { NotificationsModal } from './components/NotificationsModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { userService } from './services/UserService';
-import { Radio, Sparkles, BookOpen, Flame, ArrowLeft } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<NavigationTab>('home');
@@ -160,14 +158,6 @@ export default function App() {
     return newSubmission;
   };
 
-  // Staff picks for homepage
-  const homeStaffRecitations = recitations
-    .filter((r) => r.isStaffPick)
-    .slice(0, 4)
-    .concat(
-      recitations.filter((r) => !r.isStaffPick).slice(0, Math.max(0, 4 - recitations.filter((r) => r.isStaffPick).length))
-    );
-
   // Dedicated Admin Screen (Pure standalone view, no home bleed)
   if (isAdminViewOpen) {
     return (
@@ -210,72 +200,22 @@ export default function App() {
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24">
         {/* Tab 1: الرئيسية (Home) */}
         {currentTab === 'home' && (
-          <div className="space-y-8">
-            {/* 1. Hero Banner with horizontal Announcements/Ads Carousel */}
+          <div className="space-y-6">
+            {/* 1. Hero Banner with Announcements/Competitions above & Big Welcome Box */}
             <HeroSection
               onExploreClick={() => setCurrentTab('listen')}
               onSubmitClick={() => setCurrentTab('submit')}
             />
 
-            {/* 2. Horizontal Carousel for Competitions (أسفل الإعلانات) */}
-            <section>
-              <CompetitionsCarousel
-                onParticipate={() => setCurrentTab('submit')}
-              />
-            </section>
-
-            {/* 3. Latest Honors Section (أسفل المسابقات) */}
-            <section>
-              <LatestHonorsSection
-                onSelectReciter={handleSelectReciterById}
-              />
-            </section>
-
-            {/* 4. Main Action Cards */}
-            <section className="space-y-3">
+            {/* 2. Main Action Cards in 2 Columns with Animated Icons */}
+            <section className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-lg text-[#145273] font-amiri flex items-center gap-2">
+                <h3 className="font-bold text-base sm:text-lg text-[#145273] font-amiri flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#F2C96B]" />
                   <span>الخدمات والأقسام الرئيسية</span>
                 </h3>
               </div>
               <HomeActions onNavigate={(tab) => setCurrentTab(tab)} />
-            </section>
-
-            {/* 5. Featured Recitations Section */}
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-lg text-[#145273] font-amiri flex items-center gap-2">
-                    <Radio className="w-5 h-5 text-[#1687C7]" />
-                    <span>تلاوات مختارة ومعتمدة</span>
-                  </h3>
-                  <p className="text-xs text-[#6C8795]">
-                    تلاوات بأصوات خاشعة خضعت لمراجعة وتدقيق الإدارة
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => setCurrentTab('listen')}
-                  className="text-xs font-bold text-[#1687C7] hover:text-[#145273] flex items-center gap-1"
-                >
-                  <span>عرض الكل ({recitations.length})</span>
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {homeStaffRecitations.map((recitation) => (
-                  <RecitationCard
-                    key={recitation.id}
-                    recitation={recitation}
-                    playerState={playerState}
-                    onPlay={handlePlayRecitation}
-                    onLikeToggle={handleLikeToggle}
-                    onReciterClick={handleSelectReciterById}
-                  />
-                ))}
-              </div>
             </section>
           </div>
         )}
