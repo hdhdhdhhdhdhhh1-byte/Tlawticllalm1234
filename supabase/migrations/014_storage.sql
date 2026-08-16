@@ -17,36 +17,44 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Public Access Policies for published audio and images
+DROP POLICY IF EXISTS "Public read for profile-images" ON storage.objects;
 CREATE POLICY "Public read for profile-images"
     ON storage.objects FOR SELECT
     USING (bucket_id = 'profile-images');
 
+DROP POLICY IF EXISTS "Public read for recitation-audio" ON storage.objects;
 CREATE POLICY "Public read for recitation-audio"
     ON storage.objects FOR SELECT
     USING (bucket_id = 'recitation-audio');
 
+DROP POLICY IF EXISTS "Public read for recitation-covers" ON storage.objects;
 CREATE POLICY "Public read for recitation-covers"
     ON storage.objects FOR SELECT
     USING (bucket_id = 'recitation-covers');
 
+DROP POLICY IF EXISTS "Public read for announcement-images" ON storage.objects;
 CREATE POLICY "Public read for announcement-images"
     ON storage.objects FOR SELECT
     USING (bucket_id = 'announcement-images');
 
+DROP POLICY IF EXISTS "Public read for competition-images" ON storage.objects;
 CREATE POLICY "Public read for competition-images"
     ON storage.objects FOR SELECT
     USING (bucket_id = 'competition-images');
 
 -- Anonymous upload policies for user submissions
+DROP POLICY IF EXISTS "Allow public submission audio uploads" ON storage.objects;
 CREATE POLICY "Allow public submission audio uploads"
     ON storage.objects FOR INSERT
     WITH CHECK (bucket_id = 'submission-audio');
 
+DROP POLICY IF EXISTS "Allow public submission image uploads" ON storage.objects;
 CREATE POLICY "Allow public submission image uploads"
     ON storage.objects FOR INSERT
     WITH CHECK (bucket_id = 'submission-images');
 
 -- Admin full management policies across all buckets
+DROP POLICY IF EXISTS "Admin full access on all storage objects" ON storage.objects;
 CREATE POLICY "Admin full access on all storage objects"
     ON storage.objects FOR ALL
     USING (is_admin())
