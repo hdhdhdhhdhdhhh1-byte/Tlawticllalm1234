@@ -73,8 +73,12 @@ export function AdminSubmissionsView() {
     } else {
       audioElement?.pause();
       const audio = new Audio(url);
-      audio.play();
       audio.onended = () => setPlayingAudioId(null);
+      audio.onerror = () => setPlayingAudioId(null);
+      audio.play().catch((err) => {
+        console.warn('Audio play error:', err);
+        setPlayingAudioId(null);
+      });
       setAudioElement(audio);
       setPlayingAudioId(submission.id);
     }

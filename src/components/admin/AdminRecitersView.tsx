@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { adminService } from '../../services/AdminService';
+import { ALL_WORLD_COUNTRIES } from '../../data/countries';
 import {
   Users,
   UserPlus,
@@ -455,15 +456,26 @@ export function AdminRecitersView() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-semibold text-[#A8C2B3]">الدولة *</label>
+                  <div className="flex items-center justify-between">
+                    <label className="block font-semibold text-[#A8C2B3]">الدولة *</label>
+                    <span className="text-[11px] text-[#6C8795]">اختر من القائمة أو اكتب يدوياً</span>
+                  </div>
                   <input
                     type="text"
                     required
+                    list="admin-countries-list"
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    placeholder="مثال: مصر، السعودية، المغرب..."
-                    className="w-full bg-[#0D1813] border border-[#264436] rounded-xl px-3 py-2 text-white focus:outline-none"
+                    placeholder="اختر أو اكتب اسم الدولة (مثال: مصر، السعودية، كندا...)"
+                    className="w-full bg-[#0D1813] border border-[#264436] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#55BFEA]"
                   />
+                  <datalist id="admin-countries-list">
+                    {ALL_WORLD_COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.name}>
+                        {c.flag} {c.name}
+                      </option>
+                    ))}
+                  </datalist>
                 </div>
               </div>
 

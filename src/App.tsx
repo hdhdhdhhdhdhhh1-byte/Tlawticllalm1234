@@ -30,6 +30,9 @@ import { ListenScreen } from './components/ListenScreen';
 import { AboutScreen } from './components/AboutScreen';
 import { AndroidArchitectureModal } from './components/AndroidArchitectureModal';
 import { AdminControlPanel } from './components/admin/AdminControlPanel';
+import { NotificationsModal } from './components/NotificationsModal';
+import { UserProfileModal } from './components/UserProfileModal';
+import { userService } from './services/UserService';
 import { Radio, Sparkles, BookOpen, Flame, ArrowLeft } from 'lucide-react';
 
 export default function App() {
@@ -43,6 +46,8 @@ export default function App() {
   const [isPlayerExpanded, setIsPlayerExpanded] = useState(false);
   const [isSubmissionsModalOpen, setIsSubmissionsModalOpen] = useState(false);
   const [isArchitectureModalOpen, setIsArchitectureModalOpen] = useState(false);
+  const [isNotificationsModalOpen, setIsNotificationsModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isTabletView, setIsTabletView] = useState(false);
   const [isAdminViewOpen, setIsAdminViewOpen] = useState<boolean>(
     typeof window !== 'undefined' && window.location.hash === '#admin'
@@ -69,6 +74,8 @@ export default function App() {
 
   useEffect(() => {
     loadData();
+    userService.syncWithRemoteProfile();
+    userService.fetchRemoteNotifications();
   }, []);
 
   // Listen to AudioService state changes & MediaSession updates
@@ -115,14 +122,15 @@ export default function App() {
 
   const handleLikeToggle = async (recitationId: string) => {
     try {
-      const isLiked = await recitationRepository.toggleLike(recitationId);
+      const installId = userService.getInstallationId();
+      const result = await recitationRepository.toggleLike(recitationId, installId);
       setRecitations((prev) =>
         prev.map((r) => {
           if (r.id === recitationId) {
             return {
               ...r,
-              isLiked,
-              likeCount: isLiked ? r.likeCount + 1 : Math.max(0, r.likeCount - 1)
+              isLiked: result.isLiked,
+              likeCount: result.likeCount
             };
           }
           return r;
@@ -160,6 +168,27 @@ export default function App() {
       recitations.filter((r) => !r.isStaffPick).slice(0, Math.max(0, 4 - recitations.filter((r) => r.isStaffPick).length))
     );
 
+  // Dedicated Admin Screen (Pure standalone view, no home bleed)
+  if (isAdminViewOpen) {
+    return (
+      <AdminControlPanel
+        onBackToApp={() => {
+          setIsAdminViewOpen(false);
+          window.location.hash = '';
+          loadData();
+        }}
+        onClose={() => {
+          setIsAdminViewOpen(false);
+          window.location.hash = '';
+          loadData();
+        }}
+        onDataChanged={() => {
+          loadData();
+        }}
+      />
+    );
+  }
+
   return (
     <div
       className={`min-h-screen bg-[#F6FBFF] text-[#193B4D] flex flex-col font-tajawal ${
@@ -169,21 +198,12 @@ export default function App() {
     >
       {/* Universal Header */}
       <Header
-        activeTab={currentTab}
-        onSelectTab={(tab) => {
-          setCurrentTab(tab);
-          if (isAdminViewOpen) {
-            setIsAdminViewOpen(false);
-            window.location.hash = '';
-          }
-        }}
+        onOpenProfile={() => setIsProfileModalOpen(true)}
+        onOpenNotifications={() => setIsNotificationsModalOpen(true)}
         onOpenAdmin={() => {
           setIsAdminViewOpen(true);
           window.location.hash = 'admin';
         }}
-        onOpenArchitecture={() => setIsArchitectureModalOpen(true)}
-        isTabletView={isTabletView}
-        onToggleTabletView={() => setIsTabletView(!isTabletView)}
       />
 
       {/* Main Content Area */}
@@ -375,6 +395,18 @@ export default function App() {
           }}
         />
       )}
+
+      {/* User Notifications Modal */}
+      <NotificationsModal
+        isOpen={isNotificationsModalOpen}
+        onClose={() => setIsNotificationsModalOpen(false)}
+      />
+
+      {/* User Profile Modal */}
+      <UserProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+      />
 
       {/* Bottom Navigation for Mobile */}
       <BottomNav

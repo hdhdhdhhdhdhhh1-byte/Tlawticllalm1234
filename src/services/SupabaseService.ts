@@ -42,10 +42,51 @@ export class SupabaseService {
   }
 
   /**
+   * Validate if a URL or source is a playable audio stream/file rather than an HTML page or broken link
+   */
+  static isValidAudioSource(url?: string | null): boolean {
+    if (!url || typeof url !== 'string') return false;
+    const trimmed = url.trim();
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://') && !trimmed.startsWith('blob:') && !trimmed.startsWith('data:audio')) {
+      return false;
+    }
+    // Reject common invalid web pages / dashboards / docs accidentally saved as audio URLs
+    const lower = trimmed.toLowerCase();
+    if (
+      lower.includes('supabase.com/dashboard') ||
+      lower.includes('google.com/url') ||
+      lower.includes('share.google') ||
+      lower.includes('github.com') ||
+      lower.endsWith('.html') ||
+      lower.endsWith('.htm') ||
+      lower.endsWith('.php')
+    ) {
+      return false;
+    }
+    // Audio extensions, known CDN domains, Supabase audio bucket paths, or blob/data
+    const hasAudioExtension = /\.(mp3|m4a|wav|ogg|aac|webm|flac|opus)(\?.*)?$/i.test(trimmed);
+    const isAudioDomain = /mp3quran\.net|everyayah\.com|quranicaudio\.com|qurancdn\.com|audio\.qurancdn\.com|archive\.org/i.test(trimmed);
+    const isStorageAudio = trimmed.includes('/storage/v1/object/public/') && (trimmed.includes('audio') || trimmed.includes('.mp3') || trimmed.includes('.m4a'));
+    const isBlobOrData = trimmed.startsWith('blob:') || trimmed.startsWith('data:audio');
+
+    return hasAudioExtension || isAudioDomain || isStorageAudio || isBlobOrData;
+  }
+
+  /**
+   * Reliable high-availability CDN Quran recitation stream fallback matching Surah number
+   */
+  static getFallbackQuranAudioUrl(surahNumber?: number | string | null): string {
+    const num = Number(surahNumber) || 1;
+    const validNum = num >= 1 && num <= 114 ? num : 1;
+    const pad = validNum.toString().padStart(3, '0');
+    return `https://server8.mp3quran.net/afs/${pad}.mp3`;
+  }
+
+  /**
    * Safe audio URL resolver following the exact priority:
    * 1. Valid external audio URL
    * 2. Storage URL derived from audio_storage_path / audioStoragePath
-   * 3. Fallback audio URL
+   * 3. Fallback audio URL matching the Surah number
    */
   static resolveAudioUrl(record?: {
     audio_storage_path?: string | null;
@@ -54,26 +95,37 @@ export class SupabaseService {
     externalAudioUrl?: string | null;
     audio_url?: string | null;
     audioUrl?: string | null;
+    surah_number?: number | string | null;
+    surahNumber?: number | string | null;
     [key: string]: any;
   }): string {
-    if (!record) return 'https://server8.mp3quran.net/afs/001.mp3';
+    if (!record) return this.getFallbackQuranAudioUrl(1);
     
+    const surah = record.surah_number || record.surahNumber || record.surahNum || 1;
+
+    // 1. Valid external audio URL
     const external = record.external_audio_url || record.externalAudioUrl;
-    if (external && typeof external === 'string' && external.trim().startsWith('http')) {
-      return external.trim();
+    if (this.isValidAudioSource(external)) {
+      return (external as string).trim();
     }
 
+    // 2. Storage URL
     const storagePath = record.audio_storage_path || record.audioStoragePath;
-    if (storagePath && typeof storagePath === 'string' && storagePath.trim()) {
-      return this.getStoragePublicUrl(storagePath, 'recitation-audio');
+    if (storagePath && typeof storagePath === 'string' && storagePath.trim() && storagePath.trim() !== 'recitation-audio/sample.mp3') {
+      const storageUrl = this.getStoragePublicUrl(storagePath, 'recitation-audio');
+      if (this.isValidAudioSource(storageUrl)) {
+        return storageUrl;
+      }
     }
 
+    // 3. Audio URL attribute
     const audioUrl = record.audio_url || record.audioUrl;
-    if (audioUrl && typeof audioUrl === 'string' && audioUrl.trim().startsWith('http')) {
-      return audioUrl.trim();
+    if (this.isValidAudioSource(audioUrl)) {
+      return (audioUrl as string).trim();
     }
 
-    return 'https://server8.mp3quran.net/afs/001.mp3';
+    // 4. Safe verified Quran audio fallback matching the exact Surah number
+    return this.getFallbackQuranAudioUrl(surah);
   }
 
   /**
@@ -181,6 +233,24 @@ export class SupabaseService {
       console.warn('Supabase fetchPublicRecitations network error fallback to local', e);
       return null;
     }
+  }
+
+  static async fetchUserLikes(installationId: string): Promise<Set<string>> {
+    try {
+      const res = await fetch(
+        `${SUPABASE_CONFIG.restBaseUrl}/likes?anonymous_installation_id=eq.${encodeURIComponent(installationId)}&select=recitation_id`,
+        { headers: this.headers }
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          return new Set(rows.map((r: any) => r.recitation_id).filter(Boolean));
+        }
+      }
+    } catch (e) {
+      console.warn('Supabase fetchUserLikes error:', e);
+    }
+    return new Set();
   }
 
   static async toggleLike(recitationId: string, installationId: string) {

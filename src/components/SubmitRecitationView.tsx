@@ -16,7 +16,8 @@ import {
   X,
   Music
 } from 'lucide-react';
-import { SURAH_LIST, RIWAYAT_OPTIONS, COUNTRIES_LIST } from '../data/mockData';
+import { SURAH_LIST, RIWAYAT_OPTIONS } from '../data/mockData';
+import { CountrySelectField } from './CountrySelectField';
 import { RecitationSubmission } from '../types';
 import { SupabaseService } from '../services/SupabaseService';
 import { userService } from '../services/UserService';
@@ -353,22 +354,12 @@ export const SubmitRecitationView: React.FC<SubmitRecitationViewProps> = ({
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#102A20] mb-1.5">
-                  الدولة (اختياري)
-                </label>
-                <select
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFBF9] border border-[#E2E5DF] text-xs sm:text-sm text-[#102A20] focus:outline-hidden focus:border-[#315F4A]"
-                >
-                  {COUNTRIES_LIST.map((c) => (
-                    <option key={c.code} value={c.name}>
-                      {c.flag} {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <CountrySelectField
+                label="الدولة / بلد الإقامة (اختياري)"
+                value={country}
+                onChange={(val) => setCountry(val)}
+                helperText="اختر دولتك من قائمة دول العالم أو اكتبها يدوياً"
+              />
             </div>
 
             {/* Pseudonym Toggle */}

@@ -88,8 +88,12 @@ export function AdminRecitationsView() {
     } else {
       audioElem?.pause();
       const a = new Audio(url);
-      a.play();
       a.onended = () => setPlayingId(null);
+      a.onerror = () => setPlayingId(null);
+      a.play().catch((err) => {
+        console.warn('Recitation preview error:', err);
+        setPlayingId(null);
+      });
       setAudioElem(a);
       setPlayingId(rec.id);
     }

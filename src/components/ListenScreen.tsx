@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Reciter, Recitation, DiscoveryFilter, PlayerState } from '../types';
-import { Search, Filter, Headphones, Heart, Sparkles, Flame, Star, UserCheck, Globe, BookOpen } from 'lucide-react';
-import { RecitationCard } from './RecitationCard';
+import React, { useState } from 'react';
+import { Reciter, Recitation, PlayerState } from '../types';
+import { Search, UserCheck, Sparkles, Globe, Headphones, Heart, BookOpen, Filter } from 'lucide-react';
 import { ReciterCard } from './ReciterCard';
-import { COUNTRIES_LIST, SURAH_LIST } from '../data/mockData';
-import { statisticsRepository, reciterRepository } from '../services/Repositories';
+import { COUNTRIES_LIST } from '../data/countries';
 
 interface ListenScreenProps {
   recitations: Recitation[];
@@ -24,298 +22,195 @@ export const ListenScreen: React.FC<ListenScreenProps> = ({
   onSelectReciter
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState<DiscoveryFilter>('all');
   const [selectedCountry, setSelectedCountry] = useState<string>('all');
-  const [selectedSurah, setSelectedSurah] = useState<string>('all');
-  const [viewMode, setViewMode] = useState<'recitations' | 'reciters'>('recitations');
-  const [baseRecitations, setBaseRecitations] = useState<Recitation[]>(recitations);
+  const [activeFilter, setActiveFilter] = useState<'all' | 'verified' | 'most_popular' | 'staff_picks'>('all');
 
-  // Load ranked or filtered recitations from statistics repository
-  useEffect(() => {
-    let isMounted = true;
-    async function loadFilteredRecitations() {
-      let results: Recitation[] = [];
-      if (activeFilter === 'popular') {
-        results = await statisticsRepository.getMostListenedRecitations(50);
-      } else if (activeFilter === 'most_liked') {
-        results = await statisticsRepository.getMostLikedRecitations(50);
-      } else if (activeFilter === 'latest') {
-        results = await statisticsRepository.getNewestRecitations(50);
-      } else {
-        results = recitations;
-      }
-      if (isMounted) {
-        setBaseRecitations(results);
-      }
-    }
-    loadFilteredRecitations();
-    return () => {
-      isMounted = false;
-    };
-  }, [activeFilter, recitations]);
-
-  // Secondary search & criteria filter logic
-  const filteredRecitations = baseRecitations.filter((rec) => {
-    // Search query match
+  // Filter reciters based on user search and filters
+  const filteredReciters = reciters.filter((reciter) => {
+    // Search query match (by name, pseudonym, country or bio)
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
-      const matchSurah =
-        rec.surahNameArabic.toLowerCase().includes(q) ||
-        rec.surahNameEnglish.toLowerCase().includes(q);
-      const matchReciter = rec.reciterName.toLowerCase().includes(q);
-      const matchRiwayah = rec.riwayah.toLowerCase().includes(q);
-      if (!matchSurah && !matchReciter && !matchRiwayah) return false;
+      const matchName = reciter.displayName.toLowerCase().includes(q);
+      const matchPseudonym = reciter.pseudonym ? reciter.pseudonym.toLowerCase().includes(q) : false;
+      const matchCountry = reciter.country.toLowerCase().includes(q);
+      const matchBio = reciter.bio ? reciter.bio.toLowerCase().includes(q) : false;
+      if (!matchName && !matchPseudonym && !matchCountry && !matchBio) return false;
     }
 
     // Country match
-    if (selectedCountry !== 'all' && !rec.reciterCountry.includes(selectedCountry)) {
+    if (selectedCountry !== 'all' && !reciter.country.includes(selectedCountry)) {
       return false;
     }
 
-    // Surah match
-    if (selectedSurah !== 'all' && rec.surahNumber.toString() !== selectedSurah) {
-      return false;
-    }
-
-    // Discovery filter for staff picks
-    if (activeFilter === 'staff_picks' && !rec.isStaffPick) return false;
+    // Filters
+    if (activeFilter === 'verified' && !reciter.verified) return false;
+    if (activeFilter === 'staff_picks' && !reciter.isStaffPick) return false;
 
     return true;
-  });
-
-  const sortedRecitations = filteredRecitations;
-
-  // Filter reciters
-  const filteredReciters = reciters.filter((r) => {
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      const matchName = r.displayName.toLowerCase().includes(q);
-      const matchCountry = r.country.toLowerCase().includes(q);
-      if (!matchName && !matchCountry) return false;
+  }).sort((a, b) => {
+    if (activeFilter === 'most_popular') {
+      return (b.stats?.totalListens || 0) - (a.stats?.totalListens || 0);
     }
-    if (selectedCountry !== 'all' && !r.country.includes(selectedCountry)) {
-      return false;
-    }
-    if (activeFilter === 'staff_picks' && !r.isStaffPick) return false;
-    return true;
+    return 0;
   });
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12">
-      {/* Header */}
-      <div>
-        <h2 className="text-2xl sm:text-3xl font-bold font-amiri text-[#102A20]">
-          استمع إلى القراء
-        </h2>
-        <p className="text-xs sm:text-sm text-[#7A847E] font-tajawal mt-1">
-          اكتشف أصوات القرآن من حول العالم واستمع لتلاوات عذبة بمختلف الروايات
-        </p>
+    <div className="space-y-6 max-w-5xl mx-auto pb-12 font-tajawal">
+      {/* Header Banner */}
+      <div className="bg-gradient-to-r from-[#145273] to-[#1687C7] rounded-3xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
+        <div className="absolute inset-0 bg-radial-at-top-right from-white/10 to-transparent pointer-events-none" />
+        <div className="relative z-10 space-y-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[#FFE082] text-xs">
+            <Sparkles className="w-3.5 h-3.5 text-[#F2C96B]" />
+            <span>دليل أصوات القرآن حول العالم</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold font-amiri text-white">
+            استمع إلى أصوات القراء
+          </h2>
+          <p className="text-xs sm:text-sm text-[#E7F7FD] max-w-2xl leading-relaxed">
+            تصفح بروفايلات القراء المعتمدين، اضغط على أي قارئ لفتح صفحته وسماع جميع تلاواته العذبة ومؤلفاته المسجلة.
+          </p>
+        </div>
       </div>
 
-      {/* Search Input Bar */}
-      <div className="relative">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="ابحث عن قارئ أو سورة (مثال: الفاتحة، مريم، الشهري)..."
-          className="w-full pl-4 pr-11 py-3.5 rounded-2xl bg-white border border-[#E2E5DF] text-sm text-[#102A20] placeholder:text-[#7A847E] focus:outline-hidden focus:border-[#315F4A] focus:ring-2 focus:ring-[#315F4A]/10 shadow-xs"
-        />
-        <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#7A847E]" />
-        {searchQuery && (
-          <button
-            onClick={() => setSearchQuery('')}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-xs text-[#7A847E] hover:text-[#102A20] bg-[#FAFBF9] px-2 py-0.5 rounded-md border border-[#E2E5DF]"
-          >
-            مسح
-          </button>
-        )}
-      </div>
+      {/* Search and Filters Bar */}
+      <div className="space-y-3 bg-white p-4 sm:p-5 rounded-3xl border border-[#D8E8F2] shadow-xs">
+        {/* Search Input Bar */}
+        <div className="relative">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="ابحث عن قارئ بالاسم أو الدولة أو الرواية..."
+            className="w-full pl-4 pr-11 py-3 rounded-2xl bg-[#F6FBFF] border border-[#D8E8F2] text-sm text-[#193B4D] placeholder:text-[#6C8795] focus:outline-hidden focus:border-[#1687C7] focus:ring-2 focus:ring-[#1687C7]/10"
+          />
+          <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6C8795]" />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-xs text-[#6C8795] hover:text-[#193B4D] bg-white px-2 py-0.5 rounded-lg border border-[#D8E8F2]"
+            >
+              مسح
+            </button>
+          )}
+        </div>
 
-      {/* Category Pills & Filters */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          {/* Discovery Filter Tabs */}
+        {/* Filter Pills & Country Selector */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+          {/* Quick Filter Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full scrollbar-none">
             <button
               onClick={() => setActiveFilter('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
                 activeFilter === 'all'
-                  ? 'bg-[#315F4A] text-white'
-                  : 'bg-white text-[#7A847E] border border-[#E2E5DF] hover:bg-[#FAFBF9]'
+                  ? 'bg-[#1687C7] text-white shadow-2xs'
+                  : 'bg-[#F6FBFF] text-[#6C8795] border border-[#D8E8F2] hover:bg-white'
               }`}
             >
-              الكل ({recitations.length})
+              جميع القراء ({reciters.length})
             </button>
 
             <button
-              onClick={() => setActiveFilter('popular')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1 ${
-                activeFilter === 'popular'
-                  ? 'bg-[#315F4A] text-white'
-                  : 'bg-white text-[#7A847E] border border-[#E2E5DF] hover:bg-[#FAFBF9]'
+              onClick={() => setActiveFilter('verified')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1 ${
+                activeFilter === 'verified'
+                  ? 'bg-[#1687C7] text-white shadow-2xs'
+                  : 'bg-[#F6FBFF] text-[#6C8795] border border-[#D8E8F2] hover:bg-white'
               }`}
             >
-              <Flame className="w-3.5 h-3.5 text-amber-500" />
-              <span>🔥 الأكثر استماعًا</span>
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>المعتمدون فقط</span>
             </button>
 
             <button
-              onClick={() => setActiveFilter('most_liked')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1 ${
-                activeFilter === 'most_liked'
-                  ? 'bg-[#315F4A] text-white'
-                  : 'bg-white text-[#7A847E] border border-[#E2E5DF] hover:bg-[#FAFBF9]'
+              onClick={() => setActiveFilter('most_popular')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1 ${
+                activeFilter === 'most_popular'
+                  ? 'bg-[#1687C7] text-white shadow-2xs'
+                  : 'bg-[#F6FBFF] text-[#6C8795] border border-[#D8E8F2] hover:bg-white'
               }`}
             >
-              <Heart className="w-3.5 h-3.5 text-rose-500" />
-              <span>❤️ الأكثر إعجابًا</span>
+              <Headphones className="w-3.5 h-3.5" />
+              <span>الأكثر استماعًا</span>
             </button>
 
             <button
               onClick={() => setActiveFilter('staff_picks')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1 ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1 ${
                 activeFilter === 'staff_picks'
-                  ? 'bg-[#315F4A] text-white'
-                  : 'bg-white text-[#7A847E] border border-[#E2E5DF] hover:bg-[#FAFBF9]'
+                  ? 'bg-[#1687C7] text-white shadow-2xs'
+                  : 'bg-[#F6FBFF] text-[#6C8795] border border-[#D8E8F2] hover:bg-white'
               }`}
             >
-              <Star className="w-3.5 h-3.5 text-[#C9A961]" />
-              <span>⭐ اختيار الإدارة</span>
-            </button>
-
-            <button
-              onClick={() => setActiveFilter('latest')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                activeFilter === 'latest'
-                  ? 'bg-[#315F4A] text-white'
-                  : 'bg-white text-[#7A847E] border border-[#E2E5DF] hover:bg-[#FAFBF9]'
-              }`}
-            >
-              🆕 أحدث التلاوات
+              <Sparkles className="w-3.5 h-3.5 text-[#F2C96B]" />
+              <span>مختارات الإدارة</span>
             </button>
           </div>
 
-          {/* View Toggle: Recitations vs Reciters */}
-          <div className="flex items-center gap-1 bg-[#FAFBF9] p-1 rounded-xl border border-[#E2E5DF]">
-            <button
-              onClick={() => setViewMode('recitations')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === 'recitations'
-                  ? 'bg-white text-[#315F4A] shadow-xs'
-                  : 'text-[#7A847E] hover:text-[#102A20]'
-              }`}
-            >
-              التلاوات ({sortedRecitations.length})
-            </button>
-            <button
-              onClick={() => setViewMode('reciters')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === 'reciters'
-                  ? 'bg-white text-[#315F4A] shadow-xs'
-                  : 'text-[#7A847E] hover:text-[#102A20]'
-              }`}
-            >
-              القراء ({filteredReciters.length})
-            </button>
-          </div>
-        </div>
-
-        {/* Dropdown Filters (Country & Surah) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div>
+          {/* Country Filter Dropdown */}
+          <div className="min-w-[200px]">
             <select
               value={selectedCountry}
               onChange={(e) => setSelectedCountry(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E5DF] text-xs text-[#102A20]"
+              className="w-full px-3 py-1.5 rounded-xl bg-[#F6FBFF] border border-[#D8E8F2] text-xs text-[#193B4D] font-bold focus:outline-hidden focus:border-[#1687C7]"
             >
               <option value="all">🌍 جميع الدول ({COUNTRIES_LIST.length})</option>
-              {COUNTRIES_LIST.map((c) => (
-                <option key={c.code} value={c.name}>
-                  {c.flag} {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <select
-              value={selectedSurah}
-              onChange={(e) => setSelectedSurah(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E5DF] text-xs text-[#102A20]"
-            >
-              <option value="all">📖 جميع السور المتاحة</option>
-              {SURAH_LIST.map((s) => (
-                <option key={s.number} value={s.number.toString()}>
-                  سورة {s.nameArabic} ({s.nameEnglish})
-                </option>
-              ))}
+              <optgroup label="🌟 الوطن العربي">
+                {COUNTRIES_LIST.filter((c) => c.region === 'الوطن العربي').map((c) => (
+                  <option key={c.code} value={c.name}>
+                    {c.flag} {c.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="🌍 باقي دول العالم">
+                {COUNTRIES_LIST.filter((c) => c.region !== 'الوطن العربي').map((c) => (
+                  <option key={c.code} value={c.name}>
+                    {c.flag} {c.name}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </div>
         </div>
       </div>
 
-      {/* Main Results Content */}
-      {viewMode === 'recitations' ? (
-        <div className="space-y-3">
-          {sortedRecitations.length === 0 ? (
-            <div className="text-center py-16 bg-white rounded-3xl border border-[#E2E5DF] p-6 space-y-2">
-              <Headphones className="w-10 h-10 text-[#7A847E] mx-auto opacity-50" />
-              <h3 className="text-base font-bold text-[#102A20]">
-                {recitations.length === 0 ? 'لا توجد تلاوات حتى الآن' : 'لم يتم العثور على تلاوات مطابقة'}
-              </h3>
-              <p className="text-xs text-[#7A847E]">
-                {recitations.length === 0
-                  ? 'سيتم إدراج التلاوات المعتمدة فور نشرها من قبل إدارة المنصة.'
-                  : 'جرب تغيير خيارات البحث أو الفلاتر لاستعراض التلاوات الأخرى.'}
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {sortedRecitations.map((recitation) => (
-                <RecitationCard
-                  key={recitation.id}
-                  recitation={recitation}
-                  playerState={playerState}
-                  onPlay={onPlay}
-                  onLikeToggle={onLikeToggle}
-                  onReciterClick={(reciterId) => {
-                    const found = reciters.find((r) => r.id === reciterId);
-                    if (found) onSelectReciter(found);
-                  }}
-                />
-              ))}
-            </div>
-          )}
+      {/* Reciters Profiles Directory Grid */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold text-[#6C8795]">
+            عرض {filteredReciters.length} قارئ
+          </span>
+          <span className="text-[11px] text-[#1687C7] font-semibold">
+            اضغط على القارئ لفتح التلاوات والاستماع
+          </span>
         </div>
-      ) : (
-        /* Reciters List */
-        <div className="space-y-3">
-          {filteredReciters.length === 0 ? (
-            <div className="text-center py-16 bg-white rounded-3xl border border-[#E2E5DF] p-6 space-y-2">
-              <UserCheck className="w-10 h-10 text-[#7A847E] mx-auto opacity-50" />
-              <h3 className="text-base font-bold text-[#102A20]">
-                {reciters.length === 0 ? 'لا يوجد قراء حتى الآن' : 'لم يتم العثور على قراء مطابقين'}
-              </h3>
-              <p className="text-xs text-[#7A847E]">
-                {reciters.length === 0
-                  ? 'سيظهر القراء المعتمدون هنا بمجرد اعتماد ونشر ملفاتهم التعريفية.'
-                  : 'جرب البحث باسم آخر أو إزالة محدد الدولة.'}
-              </p>
+
+        {filteredReciters.length === 0 ? (
+          <div className="text-center py-16 bg-white rounded-3xl border border-[#D8E8F2] p-6 space-y-3">
+            <div className="w-14 h-14 rounded-full bg-[#F6FBFF] border border-[#D8E8F2] flex items-center justify-center mx-auto text-[#6C8795]">
+              <UserCheck className="w-7 h-7" />
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredReciters.map((reciter) => (
-                <ReciterCard
-                  key={reciter.id}
-                  reciter={reciter}
-                  onClick={onSelectReciter}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+            <h3 className="text-base font-bold text-[#193B4D]">
+              {reciters.length === 0 ? 'لا يوجد قراء حتى الآن' : 'لم يتم العثور على قراء مطابقين'}
+            </h3>
+            <p className="text-xs text-[#6C8795] max-w-md mx-auto">
+              {reciters.length === 0
+                ? 'سيظهر القراء المعتمدون هنا بمجرد اعتماد ونشر ملفاتهم التعريفية من قبل الإدارة.'
+                : 'جرب البحث باسم آخر أو إزالة محدد الدولة لاستعراض باقي القراء.'}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredReciters.map((reciter) => (
+              <ReciterCard
+                key={reciter.id}
+                reciter={reciter}
+                onClick={onSelectReciter}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

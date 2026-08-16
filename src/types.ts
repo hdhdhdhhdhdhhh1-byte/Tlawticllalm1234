@@ -223,6 +223,8 @@ export interface UserProfile {
   email?: string;
   whatsapp?: string;
   isProfileCompleted: boolean;
+  isSuspended?: boolean;
+  suspendedReason?: string;
   lastActiveAt: string;
   createdAt: string;
 }

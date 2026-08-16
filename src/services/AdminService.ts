@@ -12,7 +12,7 @@ import {
   AdminNotification,
   SubmissionStatus
 } from '../types';
-import { SUPABASE_CONFIG } from './SupabaseService';
+import { SUPABASE_CONFIG, SupabaseService } from './SupabaseService';
 
 export interface AdminAuthDiagnostic {
   authHttpStatus?: number;
@@ -559,7 +559,7 @@ class AdminServiceImpl {
       description: r.description || '',
       audioFileName: r.audio_storage_path?.split('/').pop() || 'recording.mp3',
       audioDuration: 0,
-      audioUrl: r.external_audio_url || `${SUPABASE_CONFIG.storageBaseUrl}/object/public/${r.audio_storage_path}`,
+      audioUrl: SupabaseService.resolveAudioUrl(r),
       externalAudioUrl: r.external_audio_url,
       externalImageUrl: r.profile_image_path,
       agreeToTerms: true,
@@ -1657,6 +1657,8 @@ class AdminServiceImpl {
             email: r.email || null,
             whatsapp: r.whatsapp || null,
             isProfileCompleted: !!r.is_profile_completed,
+            isSuspended: !!r.is_suspended,
+            suspendedReason: r.suspended_reason || null,
             lastActiveAt: r.last_active_at,
             createdAt: r.created_at
           }));
@@ -1679,6 +1681,7 @@ class AdminServiceImpl {
         email: 'listener@example.com',
         whatsapp: '+966500000000',
         isProfileCompleted: true,
+        isSuspended: false,
         lastActiveAt: new Date().toISOString(),
         createdAt: new Date(Date.now() - 3 * 86400000).toISOString()
       },
@@ -1693,6 +1696,7 @@ class AdminServiceImpl {
         email: 'reciter.ahmed@example.com',
         whatsapp: '+96590000000',
         isProfileCompleted: true,
+        isSuspended: false,
         lastActiveAt: new Date(Date.now() - 3600000).toISOString(),
         createdAt: new Date(Date.now() - 10 * 86400000).toISOString()
       },
@@ -1707,10 +1711,47 @@ class AdminServiceImpl {
         email: null,
         whatsapp: null,
         isProfileCompleted: false,
+        isSuspended: false,
         lastActiveAt: new Date(Date.now() - 7200000).toISOString(),
         createdAt: new Date(Date.now() - 1 * 86400000).toISOString()
       }
     ];
+  }
+
+  async updateUser(userId: string, data: Partial<any>): Promise<void> {
+    const payload: Record<string, any> = {};
+    if (data.displayName !== undefined) payload.display_name = data.displayName;
+    if (data.avatarUrl !== undefined) payload.avatar_url = data.avatarUrl;
+    if (data.country !== undefined) payload.country = data.country;
+    if (data.userType !== undefined) payload.user_type = data.userType;
+    if (data.bio !== undefined) payload.bio = data.bio;
+    if (data.email !== undefined) payload.email = data.email;
+    if (data.whatsapp !== undefined) payload.whatsapp = data.whatsapp;
+    if (data.isSuspended !== undefined) payload.is_suspended = data.isSuspended;
+    if (data.suspendedReason !== undefined) payload.suspended_reason = data.suspendedReason;
+
+    try {
+      const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/user_profiles?id=eq.${encodeURIComponent(userId)}`, {
+        method: 'PATCH',
+        headers: {
+          ...this.getAuthHeaders(),
+          Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to update user profile (HTTP ${res.status})`);
+      }
+    } catch (e) {
+      console.warn('updateUser fallback:', e);
+    }
+  }
+
+  async toggleUserSuspension(userId: string, isSuspended: boolean, suspendedReason?: string): Promise<void> {
+    await this.updateUser(userId, {
+      isSuspended,
+      suspendedReason: isSuspended ? suspendedReason || 'مخالفة معايير وشروط استخدام منصة تلاوتك للعالم' : null
+    });
   }
 
   async deleteUser(userId: string): Promise<void> {

@@ -21,10 +21,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
@@ -51,21 +53,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tilawatak.domain.model.Announcement
+import com.tilawatak.domain.model.Competition
 import com.tilawatak.domain.model.Recitation
 import com.tilawatak.domain.model.Reciter
+import com.tilawatak.domain.model.ReciterHonor
 import com.tilawatak.ui.components.ErrorState
 import com.tilawatak.ui.components.LoadingState
 import com.tilawatak.ui.components.RecitationItemCard
 import com.tilawatak.ui.components.ReciterCard
 import com.tilawatak.ui.components.SectionHeader
+import com.tilawatak.ui.theme.AchievementGold
 import com.tilawatak.ui.theme.BorderColor
+import com.tilawatak.ui.theme.DeepBlue
 import com.tilawatak.ui.theme.DeepGreen
 import com.tilawatak.ui.theme.Gold
 import com.tilawatak.ui.theme.GoldLight
 import com.tilawatak.ui.theme.LightGray
+import com.tilawatak.ui.theme.LightSky
+import com.tilawatak.ui.theme.PrimaryBlue
 import com.tilawatak.ui.theme.PrimaryGreen
+import com.tilawatak.ui.theme.PrimarySky
 import com.tilawatak.ui.theme.SoftGray
 import com.tilawatak.ui.theme.SurfaceWhite
+import com.tilawatak.ui.theme.TextPrimary
+import com.tilawatak.ui.theme.TextSecondary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -160,12 +172,26 @@ fun HomeScreen(
                     )
                 }
 
-                // 2. Quranic Daily Inspiration & Platform Assurance
+                // 2. Announcements Carousel
+                if (uiState.announcements.isNotEmpty()) {
+                    item {
+                        AnnouncementsSection(announcements = uiState.announcements)
+                    }
+                }
+
+                // 3. Competitions Carousel
+                if (uiState.competitions.isNotEmpty()) {
+                    item {
+                        CompetitionsSection(competitions = uiState.competitions)
+                    }
+                }
+
+                // 4. Quranic Daily Inspiration & Platform Assurance
                 item {
                     QuranicInspirationCard()
                 }
 
-                // 3. Three Major Action Cards
+                // 5. Three Major Action Cards
                 item {
                     ActionCardsSection(
                         onListenClick = onNavigateToListen,
@@ -174,7 +200,7 @@ fun HomeScreen(
                     )
                 }
 
-                // 4. Featured Reciters (LazyRow)
+                // 6. Featured Reciters (LazyRow)
                 if (uiState.featuredReciters.isNotEmpty()) {
                     item {
                         SectionHeader(
@@ -199,7 +225,14 @@ fun HomeScreen(
                     }
                 }
 
-                // 5. Top Recitations (LazyColumn items)
+                // 7. Latest Honors (لوحة الشرف)
+                if (uiState.honors.isNotEmpty()) {
+                    item {
+                        HonorsSection(honors = uiState.honors)
+                    }
+                }
+
+                // 8. Top Recitations (LazyColumn items)
                 if (uiState.topRecitations.isNotEmpty()) {
                     item {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -553,3 +586,265 @@ fun ActionCard(
         }
     }
 }
+
+/**
+ * Announcements Carousel Section
+ */
+@Composable
+fun AnnouncementsSection(announcements: List<Announcement>) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        SectionHeader(
+            title = "الإعلانات والأنشطة",
+            subtitle = "أحدث الأخبار والفعاليات في منصة تلاوتك",
+            onSeeAllClick = null
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(announcements) { announcement ->
+                AnnouncementCard(announcement = announcement)
+            }
+        }
+    }
+}
+
+@Composable
+fun AnnouncementCard(announcement: Announcement) {
+    Surface(
+        modifier = Modifier
+            .width(280.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, BorderColor, RoundedCornerShape(16.dp)),
+        color = SurfaceWhite,
+        shadowElevation = 2.dp
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = LightSky
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Campaign,
+                            contentDescription = null,
+                            tint = PrimaryBlue,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "إعلان رسمي",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryBlue,
+                                fontSize = 11.sp
+                            )
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = announcement.title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    fontSize = 15.sp
+                )
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = announcement.content,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp
+                ),
+                maxLines = 3
+            )
+        }
+    }
+}
+
+/**
+ * Competitions Carousel Section
+ */
+@Composable
+fun CompetitionsSection(competitions: List<Competition>) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        SectionHeader(
+            title = "المسابقات القرآنية",
+            subtitle = "تنافس في حسن التلاوة وإتقان أحكام التجويد",
+            onSeeAllClick = null
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(competitions) { comp ->
+                CompetitionCard(competition = comp)
+            }
+        }
+    }
+}
+
+@Composable
+fun CompetitionCard(competition: Competition) {
+    Surface(
+        modifier = Modifier
+            .width(280.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, BorderColor, RoundedCornerShape(16.dp)),
+        color = SurfaceWhite,
+        shadowElevation = 2.dp
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = AchievementGold.copy(alpha = 0.15f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.EmojiEvents,
+                            contentDescription = null,
+                            tint = DeepBlue,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "مسابقة نشطة",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = DeepBlue,
+                                fontSize = 11.sp
+                            )
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = competition.title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    fontSize = 15.sp
+                )
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = competition.description,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp
+                ),
+                maxLines = 3
+            )
+        }
+    }
+}
+
+/**
+ * Honors (لوحة الشرف) Section
+ */
+@Composable
+fun HonorsSection(honors: List<ReciterHonor>) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        SectionHeader(
+            title = "لوحة الشرف والتكريم",
+            subtitle = "أبرز القراء المتميزين والمكرمين في المنصة",
+            onSeeAllClick = null
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(honors) { honor ->
+                HonorCard(honor = honor)
+            }
+        }
+    }
+}
+
+@Composable
+fun HonorCard(honor: ReciterHonor) {
+    Surface(
+        modifier = Modifier
+            .width(220.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, AchievementGold.copy(alpha = 0.4f), RoundedCornerShape(16.dp)),
+        color = SurfaceWhite,
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(AchievementGold.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Star,
+                    contentDescription = null,
+                    tint = DeepBlue,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = honor.reciterName,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    fontSize = 15.sp
+                ),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = honor.honorTitle,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = PrimaryBlue,
+                    fontSize = 12.sp
+                ),
+                textAlign = TextAlign.Center
+            )
+            if (honor.notes.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = honor.notes,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = TextSecondary,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp
+                    ),
+                    textAlign = TextAlign.Center,
+                    maxLines = 2
+                )
+            }
+        }
+    }
+}
+

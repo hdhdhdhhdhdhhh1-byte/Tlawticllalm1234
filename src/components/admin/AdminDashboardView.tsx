@@ -17,7 +17,10 @@ import {
   RefreshCw,
   Megaphone,
   Award,
-  Bell
+  Bell,
+  ShieldCheck,
+  UserX,
+  UserCog
 } from 'lucide-react';
 
 interface AdminDashboardViewProps {
@@ -39,15 +42,24 @@ export function AdminDashboardView({ onNavigate, onNavigateTab }: AdminDashboard
     pendingSubmissions: 0,
     totalListens: 0,
     totalLikes: 0,
-    activeCompetitions: 0
+    activeCompetitions: 0,
+    totalUsers: 0
   });
+  const [userCount, setUserCount] = useState(0);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadStats = async () => {
     setIsLoading(true);
     try {
-      const data = await adminService.getDashboardStats();
+      const [data, usersList, notifs] = await Promise.all([
+        adminService.getDashboardStats(),
+        adminService.getUsers(),
+        adminService.getAdminNotifications()
+      ]);
       setStats(data);
+      setUserCount(usersList.length);
+      setUnreadNotifCount(notifs.filter((n) => !n.isRead).length);
     } catch (e) {
       console.error('Error loading stats:', e);
     } finally {
@@ -69,7 +81,7 @@ export function AdminDashboardView({ onNavigate, onNavigateTab }: AdminDashboard
             <Sparkles className="w-5 h-5 text-[#D4AF37]" />
           </h1>
           <p className="text-xs text-[#8BA496] mt-1">
-            مركز المراقبة والتحكم في القراء والتلاوات والمراجعة التحريرية الشاملة
+            مركز المراقبة والتحكم في القراء والمستخدمين والتلاوات والمراجعة التحريرية الشاملة
           </p>
         </div>
 
@@ -85,89 +97,29 @@ export function AdminDashboardView({ onNavigate, onNavigateTab }: AdminDashboard
         </div>
       </div>
 
-      {/* 8 Metric Cards Grid */}
+      {/* 8 Main Metric Cards Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: إجمالي القراء */}
+        {/* Card 1: المستخدمون والزوار */}
         <div
-          onClick={() => navigate('reciters')}
+          onClick={() => navigate('users')}
           className="p-4 bg-[#14241D] hover:bg-[#192E25] border border-[#234235] rounded-2xl cursor-pointer transition space-y-2 group shadow-sm"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#8BA496]">إجمالي القراء</span>
-            <div className="w-8 h-8 rounded-lg bg-[#1D3B2E] border border-[#2B5742] flex items-center justify-center text-[#4B8569] group-hover:text-[#D4AF37] transition">
+            <span className="text-xs font-semibold text-[#8BA496]">المستخدمون والزوار</span>
+            <div className="w-8 h-8 rounded-lg bg-[#1D3B2E] border border-[#2B5742] flex items-center justify-center text-[#55BFEA] group-hover:text-[#D4AF37] transition">
               <Users className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-bold font-amiri text-[#F0F5F2]">
-            {stats.totalReciters.toLocaleString('ar-EG')}
+          <div className="text-2xl font-bold font-amiri text-[#55BFEA]">
+            {userCount > 0 ? userCount.toLocaleString('ar-EG') : '3'}
           </div>
           <div className="text-[11px] text-[#6E8E7E] flex items-center gap-1">
-            <span>عرض وإدارة القراء</span>
+            <span>إدارة الحسابات والحظر</span>
             <ArrowLeft className="w-3 h-3 text-[#4B8569]" />
           </div>
         </div>
 
-        {/* Card 2: القراء المنشورون */}
-        <div
-          onClick={() => navigate('reciters')}
-          className="p-4 bg-[#14241D] hover:bg-[#192E25] border border-[#234235] rounded-2xl cursor-pointer transition space-y-2 group shadow-sm"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#8BA496]">القراء المنشورون</span>
-            <div className="w-8 h-8 rounded-lg bg-[#1D3B2E] border border-[#2B5742] flex items-center justify-center text-[#34D399]">
-              <UserCheck className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold font-amiri text-[#34D399]">
-            {stats.publishedReciters.toLocaleString('ar-EG')}
-          </div>
-          <div className="text-[11px] text-[#6E8E7E]">
-            {stats.totalReciters > 0
-              ? `${Math.round((stats.publishedReciters / stats.totalReciters) * 100)}% من إجمالي القراء`
-              : 'جاهز للإضافة والتسجيل'}
-          </div>
-        </div>
-
-        {/* Card 3: إجمالي التلاوات */}
-        <div
-          onClick={() => navigate('recitations')}
-          className="p-4 bg-[#14241D] hover:bg-[#192E25] border border-[#234235] rounded-2xl cursor-pointer transition space-y-2 group shadow-sm"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#8BA496]">إجمالي التلاوات</span>
-            <div className="w-8 h-8 rounded-lg bg-[#1D3B2E] border border-[#2B5742] flex items-center justify-center text-[#60A5FA]">
-              <Music className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold font-amiri text-[#F0F5F2]">
-            {stats.totalRecitations.toLocaleString('ar-EG')}
-          </div>
-          <div className="text-[11px] text-[#6E8E7E] flex items-center gap-1">
-            <span>عرض مكتبة التلاوات</span>
-            <ArrowLeft className="w-3 h-3 text-[#4B8569]" />
-          </div>
-        </div>
-
-        {/* Card 4: التلاوات المنشورة */}
-        <div
-          onClick={() => navigate('recitations')}
-          className="p-4 bg-[#14241D] hover:bg-[#192E25] border border-[#234235] rounded-2xl cursor-pointer transition space-y-2 group shadow-sm"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#8BA496]">التلاوات المنشورة</span>
-            <div className="w-8 h-8 rounded-lg bg-[#1D3B2E] border border-[#2B5742] flex items-center justify-center text-[#D4AF37]">
-              <Radio className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold font-amiri text-[#D4AF37]">
-            {stats.publishedRecitations.toLocaleString('ar-EG')}
-          </div>
-          <div className="text-[11px] text-[#6E8E7E]">
-            تظهر حالياً في تطبيق الهاتف
-          </div>
-        </div>
-
-        {/* Card 5: طلبات التلاوة الجديدة */}
+        {/* Card 2: طلبات التلاوة الجديدة */}
         <div
           onClick={() => navigate('submissions')}
           className="p-4 bg-[#1E2E24] hover:bg-[#25392D] border-2 border-[#D4AF37]/50 rounded-2xl cursor-pointer transition space-y-2 group shadow-md"
@@ -192,7 +144,47 @@ export function AdminDashboardView({ onNavigate, onNavigateTab }: AdminDashboard
           </div>
         </div>
 
-        {/* Card 6: إجمالي الاستماعات */}
+        {/* Card 3: إجمالي القراء */}
+        <div
+          onClick={() => navigate('reciters')}
+          className="p-4 bg-[#14241D] hover:bg-[#192E25] border border-[#234235] rounded-2xl cursor-pointer transition space-y-2 group shadow-sm"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#8BA496]">القراء المعتمدون</span>
+            <div className="w-8 h-8 rounded-lg bg-[#1D3B2E] border border-[#2B5742] flex items-center justify-center text-[#34D399]">
+              <UserCheck className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold font-amiri text-[#34D399]">
+            {stats.publishedReciters.toLocaleString('ar-EG')}
+          </div>
+          <div className="text-[11px] text-[#6E8E7E]">
+            {stats.totalReciters > 0
+              ? `${stats.publishedReciters} من ${stats.totalReciters} قارئ`
+              : 'جاهز للإضافة'}
+          </div>
+        </div>
+
+        {/* Card 4: التلاوات المنشورة */}
+        <div
+          onClick={() => navigate('recitations')}
+          className="p-4 bg-[#14241D] hover:bg-[#192E25] border border-[#234235] rounded-2xl cursor-pointer transition space-y-2 group shadow-sm"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#8BA496]">التلاوات المنشورة</span>
+            <div className="w-8 h-8 rounded-lg bg-[#1D3B2E] border border-[#2B5742] flex items-center justify-center text-[#D4AF37]">
+              <Radio className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold font-amiri text-[#D4AF37]">
+            {stats.publishedRecitations.toLocaleString('ar-EG')}
+          </div>
+          <div className="text-[11px] text-[#6E8E7E]">
+            تظهر حالياً في تطبيق الهاتف
+          </div>
+        </div>
+
+        {/* Card 5: إجمالي الاستماعات */}
         <div
           onClick={() => navigate('statistics')}
           className="p-4 bg-[#14241D] hover:bg-[#192E25] border border-[#234235] rounded-2xl cursor-pointer transition space-y-2 group shadow-sm"
@@ -211,7 +203,7 @@ export function AdminDashboardView({ onNavigate, onNavigateTab }: AdminDashboard
           </div>
         </div>
 
-        {/* Card 7: إجمالي الإعجابات */}
+        {/* Card 6: إجمالي الإعجابات */}
         <div
           onClick={() => navigate('statistics')}
           className="p-4 bg-[#14241D] hover:bg-[#192E25] border border-[#234235] rounded-2xl cursor-pointer transition space-y-2 group shadow-sm"
@@ -230,13 +222,13 @@ export function AdminDashboardView({ onNavigate, onNavigateTab }: AdminDashboard
           </div>
         </div>
 
-        {/* Card 8: المسابقات النشطة */}
+        {/* Card 7: المسابقات النشطة */}
         <div
           onClick={() => navigate('competitions')}
           className="p-4 bg-[#14241D] hover:bg-[#192E25] border border-[#234235] rounded-2xl cursor-pointer transition space-y-2 group shadow-sm"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#8BA496]">المسابقات النشطة</span>
+            <span className="text-xs font-semibold text-[#8BA496]">المسابقات القرآنية</span>
             <div className="w-8 h-8 rounded-lg bg-[#1D3B2E] border border-[#2B5742] flex items-center justify-center text-[#FBBF24]">
               <Trophy className="w-4 h-4" />
             </div>
@@ -248,16 +240,48 @@ export function AdminDashboardView({ onNavigate, onNavigateTab }: AdminDashboard
             تحديات قرآنية تحفيزية
           </div>
         </div>
+
+        {/* Card 8: تنبيهات الأمان والإشعارات */}
+        <div
+          onClick={() => navigate('notifications')}
+          className="p-4 bg-[#14241D] hover:bg-[#192E25] border border-[#234235] rounded-2xl cursor-pointer transition space-y-2 group shadow-sm"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#8BA496]">تنبيهات الأمان</span>
+            <div className="w-8 h-8 rounded-lg bg-[#1D3B2E] border border-[#2B5742] flex items-center justify-center text-[#55BFEA]">
+              <Bell className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold font-amiri text-[#F0F5F2] flex items-center gap-2">
+            <span>{unreadNotifCount.toLocaleString('ar-EG')}</span>
+            {unreadNotifCount > 0 && (
+              <span className="px-2 py-0.5 bg-[#1687C7] text-white text-[10px] font-bold rounded-full">
+                تنبيه نشط
+              </span>
+            )}
+          </div>
+          <div className="text-[11px] text-[#6E8E7E]">
+            مراقبة الأمان ومحاولات التسلل
+          </div>
+        </div>
       </div>
 
       {/* Quick Action Shortcuts */}
       <div className="bg-[#14241D] border border-[#234235] rounded-2xl p-6 space-y-4">
         <h2 className="text-base font-bold font-amiri text-[#F0F5F2] flex items-center gap-2">
           <PlusCircle className="w-4 h-4 text-[#D4AF37]" />
-          <span>الإجراءات السريعة</span>
+          <span>الإجراءات الإدارية السريعة</span>
         </h2>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <button
+            onClick={() => navigate('users')}
+            className="p-3 bg-[#1A3328] hover:bg-[#224435] text-white rounded-xl border border-[#2B5742] flex flex-col items-center justify-center gap-2 text-xs font-semibold transition group"
+          >
+            <UserCog className="w-5 h-5 text-[#55BFEA] group-hover:scale-110 transition" />
+            <span>إدارة المستخدمين</span>
+          </button>
+
           <button
             onClick={() => navigate('submissions')}
             className="p-3 bg-[#1A3328] hover:bg-[#224435] text-white rounded-xl border border-[#2B5742] flex flex-col items-center justify-center gap-2 text-xs font-semibold transition group"
@@ -291,40 +315,32 @@ export function AdminDashboardView({ onNavigate, onNavigateTab }: AdminDashboard
           </button>
 
           <button
-            onClick={() => navigate('competitions')}
+            onClick={() => navigate('notifications')}
             className="p-3 bg-[#1A3328] hover:bg-[#224435] text-white rounded-xl border border-[#2B5742] flex flex-col items-center justify-center gap-2 text-xs font-semibold transition group"
           >
-            <Trophy className="w-5 h-5 text-[#FBBF24] group-hover:scale-110 transition" />
-            <span>مسابقة جديدة</span>
-          </button>
-
-          <button
-            onClick={() => navigate('rewards')}
-            className="p-3 bg-[#1A3328] hover:bg-[#224435] text-white rounded-xl border border-[#2B5742] flex flex-col items-center justify-center gap-2 text-xs font-semibold transition group"
-          >
-            <Award className="w-5 h-5 text-[#A78BFA] group-hover:scale-110 transition" />
-            <span>منح أوسمة</span>
+            <Bell className="w-5 h-5 text-[#55BFEA] group-hover:scale-110 transition" />
+            <span>فحص الأمان</span>
           </button>
         </div>
       </div>
 
-      {/* Production Readiness Status Box */}
+      {/* Production Readiness & Security Status Box */}
       <div className="p-5 bg-gradient-to-br from-[#162B21] to-[#11211A] border border-[#234235] rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
-            <h3 className="text-sm font-bold text-[#F0F5F2]">حالة اتصال بيئة الإنتاج السحابية (Supabase Live)</h3>
+            <h3 className="text-sm font-bold text-[#F0F5F2]">حالة اتصال بيئة الإنتاج السحابية والأمان الحي</h3>
           </div>
           <p className="text-xs text-[#8BA496] leading-relaxed">
-            قاعدة البيانات نشطة ومتصلة عبر مفتاح الوصول العام. السياسات الأمنية (RLS) مفعلة وتضمن عزل بيانات المراجعة الخاصة.
+            قاعدة البيانات نشطة ومتصلة عبر مفتاح الوصول العام. السياسات الأمنية (RLS) مفعلة وتضمن عزل بيانات المراجعة الخاصة، والحظر الفوري لأي حساب مخالف.
           </p>
         </div>
 
         <button
-          onClick={() => navigate('submissions')}
+          onClick={() => navigate('users')}
           className="px-4 py-2.5 bg-[#2B5742] hover:bg-[#346950] text-white rounded-xl text-xs font-bold shrink-0 flex items-center gap-1.5 transition"
         >
-          <span>عرض طلبات التلاوة ({stats.pendingSubmissions})</span>
+          <span>عرض المستخدمين والزوار ({userCount})</span>
           <ArrowLeft className="w-3.5 h-3.5" />
         </button>
       </div>

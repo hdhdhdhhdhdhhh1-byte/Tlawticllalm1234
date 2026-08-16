@@ -48,8 +48,11 @@ import androidx.navigation.navArgument
 import com.tilawatak.audio.IAudioPlayerService
 import com.tilawatak.data.local.DefaultAnonymousInstallationIdProvider
 import com.tilawatak.domain.provider.AnonymousInstallationIdProvider
+import com.tilawatak.domain.repository.IAnnouncementRepository
+import com.tilawatak.domain.repository.ICompetitionRepository
 import com.tilawatak.domain.repository.IRecitationRepository
 import com.tilawatak.domain.repository.IReciterRepository
+import com.tilawatak.domain.repository.IRewardRepository
 import com.tilawatak.domain.repository.IStatisticsRepository
 import com.tilawatak.domain.repository.ISubmissionRepository
 import com.tilawatak.ui.about.AboutScreen
@@ -89,6 +92,9 @@ fun TilawatakApp(
     statisticsRepository: IStatisticsRepository,
     submissionRepository: ISubmissionRepository,
     audioPlayerService: IAudioPlayerService,
+    announcementRepository: IAnnouncementRepository? = null,
+    competitionRepository: ICompetitionRepository? = null,
+    rewardRepository: IRewardRepository? = null,
     installationIdProvider: AnonymousInstallationIdProvider = remember { DefaultAnonymousInstallationIdProvider() }
 ) {
     val navController = rememberNavController()
@@ -108,25 +114,19 @@ fun TilawatakApp(
         ),
         BottomNavItem(
             route = Screen.Listen.route,
-            title = "استمع",
+            title = "استمع للقراء",
             selectedIcon = Icons.Filled.Headphones,
             unselectedIcon = Icons.Outlined.Headphones
         ),
         BottomNavItem(
             route = Screen.Submit.route,
-            title = "انشر تلاوتك",
+            title = "انشر التلاوة",
             selectedIcon = Icons.Filled.Mic,
             unselectedIcon = Icons.Outlined.Mic
         ),
         BottomNavItem(
-            route = Screen.Featured.route,
-            title = "أبرز القراء",
-            selectedIcon = Icons.Filled.EmojiEvents,
-            unselectedIcon = Icons.Outlined.EmojiEvents
-        ),
-        BottomNavItem(
             route = Screen.About.route,
-            title = "عن المنصة",
+            title = "عن التطبيق",
             selectedIcon = Icons.Filled.Info,
             unselectedIcon = Icons.Outlined.Info
         )
@@ -230,7 +230,14 @@ fun TilawatakApp(
                     // 1. Home Screen
                     composable(Screen.Home.route) {
                         val homeViewModel = remember {
-                            HomeViewModel(reciterRepository, recitationRepository, statisticsRepository)
+                            HomeViewModel(
+                                reciterRepository = reciterRepository,
+                                recitationRepository = recitationRepository,
+                                statisticsRepository = statisticsRepository,
+                                announcementRepository = announcementRepository,
+                                competitionRepository = competitionRepository,
+                                rewardRepository = rewardRepository
+                            )
                         }
                         HomeScreen(
                             viewModel = homeViewModel,

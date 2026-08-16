@@ -34,20 +34,8 @@ export const RIWAYAT_OPTIONS = [
   'خلاد عن حمزة'
 ];
 
-export const COUNTRIES_LIST = [
-  { name: 'المملكة العربية السعودية', code: 'SA', flag: '🇸🇦' },
-  { name: 'مصر', code: 'EG', flag: '🇪🇬' },
-  { name: 'المغرب', code: 'MA', flag: '🇲🇦' },
-  { name: 'الجزائر', code: 'DZ', flag: '🇩🇿' },
-  { name: 'اليمن', code: 'YE', flag: '🇾🇪' },
-  { name: 'الأردن', code: 'JO', flag: '🇯🇴' },
-  { name: 'فلسطين', code: 'PS', flag: '🇵🇸' },
-  { name: 'إندونيسيا', code: 'ID', flag: '🇮🇩' },
-  { name: 'تركيا', code: 'TR', flag: '🇹🇷' },
-  { name: 'نيجيريا', code: 'NG', flag: '🇳🇬' },
-  { name: 'ماليزيا', code: 'MY', flag: '🇲🇾' },
-  { name: 'العراق', code: 'IQ', flag: '🇮🇶' }
-];
+import { ALL_WORLD_COUNTRIES, COUNTRIES_LIST, getCountryFlag } from './countries';
+export { ALL_WORLD_COUNTRIES, COUNTRIES_LIST, getCountryFlag };
 
 export const MOCK_RECITERS: Reciter[] = [
   {

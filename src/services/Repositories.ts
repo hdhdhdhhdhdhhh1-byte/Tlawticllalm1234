@@ -10,6 +10,7 @@ import {
 } from '../types';
 import { MOCK_RECITERS, MOCK_RECITATIONS, INITIAL_SUBMISSIONS } from '../data/mockData';
 import { SupabaseService } from './SupabaseService';
+import { userService } from './UserService';
 
 export enum DataSourceMode {
   MOCK = 'MOCK',
@@ -191,10 +192,14 @@ class HybridRecitationRepository implements IRecitationRepository {
   }
 
   async getAllRecitations(): Promise<Recitation[]> {
+    const installId = typeof window !== 'undefined' ? userService.getInstallationId() : 'user_current';
     if (currentDataSourceMode === DataSourceMode.SUPABASE) {
-      const data = await SupabaseService.fetchPublicRecitations();
+      const [data, userLikes] = await Promise.all([
+        SupabaseService.fetchPublicRecitations(),
+        SupabaseService.fetchUserLikes(installId)
+      ]);
       if (data && Array.isArray(data)) {
-        const userLikes = this.userLikesMap.get('user_current') || new Set();
+        this.userLikesMap.set(installId, userLikes);
         return data.map((d: any) => ({
           id: d.id,
           reciterId: d.reciter_id,
@@ -231,10 +236,14 @@ class HybridRecitationRepository implements IRecitationRepository {
    * Reciter profile recitations must be ordered strictly by published_at DESC (newest published first).
    */
   async getRecitationsByReciter(reciterId: string): Promise<Recitation[]> {
+    const installId = typeof window !== 'undefined' ? userService.getInstallationId() : 'user_current';
     if (currentDataSourceMode === DataSourceMode.SUPABASE) {
-      const data = await SupabaseService.fetchPublicRecitations(reciterId);
+      const [data, userLikes] = await Promise.all([
+        SupabaseService.fetchPublicRecitations(reciterId),
+        SupabaseService.fetchUserLikes(installId)
+      ]);
       if (data && Array.isArray(data)) {
-        const userLikes = this.userLikesMap.get('user_current') || new Set();
+        this.userLikesMap.set(installId, userLikes);
         return data.map((d: any) => ({
           id: d.id,
           reciterId: d.reciter_id,
@@ -270,16 +279,17 @@ class HybridRecitationRepository implements IRecitationRepository {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
-  async toggleLike(recitationId: string, userId: string = 'user_current'): Promise<LikeResult> {
+  async toggleLike(recitationId: string, userId?: string): Promise<LikeResult> {
+    const activeUserId = userId || (typeof window !== 'undefined' ? userService.getInstallationId() : 'user_current');
     if (currentDataSourceMode === DataSourceMode.SUPABASE) {
-      const rpcResult = await SupabaseService.toggleLike(recitationId, userId);
+      const rpcResult = await SupabaseService.toggleLike(recitationId, activeUserId);
       if (rpcResult) {
         const isLiked = !!(rpcResult.is_liked ?? rpcResult.v_new_state);
         const count = Number(rpcResult.total_likes ?? rpcResult.v_count) || 0;
-        let userLikes = this.userLikesMap.get(userId);
+        let userLikes = this.userLikesMap.get(activeUserId);
         if (!userLikes) {
           userLikes = new Set();
-          this.userLikesMap.set(userId, userLikes);
+          this.userLikesMap.set(activeUserId, userLikes);
         }
         if (isLiked) userLikes.add(recitationId); else userLikes.delete(recitationId);
 
@@ -293,10 +303,10 @@ class HybridRecitationRepository implements IRecitationRepository {
       }
     }
 
-    let userLikes = this.userLikesMap.get(userId);
+    let userLikes = this.userLikesMap.get(activeUserId);
     if (!userLikes) {
       userLikes = new Set<string>();
-      this.userLikesMap.set(userId, userLikes);
+      this.userLikesMap.set(activeUserId, userLikes);
     }
 
     const index = this.recitations.findIndex((r) => r.id === recitationId);

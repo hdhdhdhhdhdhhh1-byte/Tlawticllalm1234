@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { UserProfile } from '../types';
 import { userService } from '../services/UserService';
 import { adminService } from '../services/AdminService';
-import { COUNTRIES_LIST } from '../data/mockData';
+import { CountrySelectField } from './CountrySelectField';
 import {
   X,
   User,
@@ -179,22 +179,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </div>
 
           {/* Country Field */}
-          <div>
-            <label className="block text-xs font-bold text-[#193B4D] mb-1.5">
-              الدولة
-            </label>
-            <select
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#F6FBFF] border border-[#D8E8F2] text-xs text-[#193B4D] focus:outline-hidden focus:border-[#1687C7]"
-            >
-              {COUNTRIES_LIST.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CountrySelectField
+            label="الدولة / بلد الإقامة"
+            value={country}
+            onChange={(val) => setCountry(val)}
+            helperText="يمكنك الاختيار من قائمة جميع دول العالم أو كتابة اسم دولتك يدوياً"
+          />
 
           {/* User Type / Role */}
           <div>

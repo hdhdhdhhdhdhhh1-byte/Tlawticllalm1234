@@ -3,7 +3,7 @@ package com.tilawatak
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.tilawatak.audio.MockAudioPlayerService
+import com.tilawatak.audio.Media3AudioPlayerService
 import com.tilawatak.data.RepositoryProvider
 import com.tilawatak.data.local.DefaultAnonymousInstallationIdProvider
 import com.tilawatak.data.remote.DataSourceMode
@@ -22,7 +22,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private val audioPlayerService by lazy {
-        MockAudioPlayerService(repositoryProvider.recitationRepository)
+        Media3AudioPlayerService(
+            context = applicationContext,
+            recitationRepository = repositoryProvider.recitationRepository
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,6 +37,9 @@ class MainActivity : ComponentActivity() {
                 statisticsRepository = repositoryProvider.statisticsRepository,
                 submissionRepository = repositoryProvider.submissionRepository,
                 audioPlayerService = audioPlayerService,
+                announcementRepository = repositoryProvider.announcementRepository,
+                competitionRepository = repositoryProvider.competitionRepository,
+                rewardRepository = repositoryProvider.rewardRepository,
                 installationIdProvider = installationIdProvider
             )
         }

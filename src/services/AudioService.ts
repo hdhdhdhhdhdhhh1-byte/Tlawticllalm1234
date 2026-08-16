@@ -1,5 +1,6 @@
 import { Recitation, PlayerState } from '../types';
 import { offlineAudioService } from './OfflineAudioService';
+import { SupabaseService } from './SupabaseService';
 
 export type PlayerEventListener = (state: PlayerState) => void;
 
@@ -76,11 +77,20 @@ export class AudioService {
     });
 
     this.audio.addEventListener('error', async (e) => {
-      console.warn('Audio playback error, checking for offline cached copy:', e);
-      if (this.state.currentRecitation) {
+      console.warn('Audio playback error, attempting fallback source:', e);
+      if (this.state.currentRecitation && this.audio) {
+        // 1. Check for offline cached copy
         const localSource = await offlineAudioService.getPlayableAudioUrl(this.state.currentRecitation.id);
-        if (localSource && this.audio && this.audio.src !== localSource) {
+        if (localSource && this.audio.src !== localSource) {
           this.audio.src = localSource;
+          this.audio.play().catch(() => {});
+          return;
+        }
+
+        // 2. Safe fallback Quran stream for this surah
+        const fallbackUrl = SupabaseService.getFallbackQuranAudioUrl(this.state.currentRecitation.surahNumber);
+        if (this.audio.src !== fallbackUrl) {
+          this.audio.src = fallbackUrl;
           this.audio.play().catch(() => {});
           return;
         }
@@ -135,9 +145,12 @@ export class AudioService {
     this.state.currentTime = 0;
 
     // Resolve offline playable audio URL or fallback to streaming URL
-    const playableSource = await offlineAudioService.getPlayableAudioUrl(recitation.id, recitation.audioUrl);
+    let playableSource = await offlineAudioService.getPlayableAudioUrl(recitation.id, recitation.audioUrl);
+    if (!playableSource || !SupabaseService.isValidAudioSource(playableSource)) {
+      playableSource = SupabaseService.resolveAudioUrl(recitation);
+    }
 
-    this.audio.src = playableSource || recitation.audioUrl;
+    this.audio.src = playableSource;
     this.audio.playbackRate = this.state.playbackSpeed;
     this.audio.volume = this.state.volume;
     

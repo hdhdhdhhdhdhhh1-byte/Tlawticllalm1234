@@ -12,13 +12,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab })
     { id: 'home' as NavigationTab, label: 'الرئيسية', icon: Home },
     { id: 'listen' as NavigationTab, label: 'استمع للقراء', icon: Headphones },
     { id: 'submit' as NavigationTab, label: 'انشر تلاوتك', icon: Mic, highlight: true },
-    { id: 'featured' as NavigationTab, label: 'القراء', icon: Trophy },
+    { id: 'featured' as NavigationTab, label: 'أبرز القراء', icon: Trophy },
     { id: 'about' as NavigationTab, label: 'عن التطبيق', icon: Info }
   ];
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-30 bg-[#F6FBFF]/95 backdrop-blur-md border-t border-[#D8E8F2] py-1.5 px-2 sm:px-4 shadow-lg font-tajawal" dir="rtl">
-      <div className="max-w-lg mx-auto flex items-center justify-around">
+      <div className="max-w-md mx-auto flex items-center justify-between">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = currentTab === tab.id;
@@ -28,7 +28,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab })
               <button
                 key={tab.id}
                 onClick={() => onSelectTab(tab.id)}
-                className="flex flex-col items-center justify-center -mt-5 group relative"
+                className="flex flex-col items-center justify-center -mt-5 group relative px-1"
               >
                 <div
                   className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-95 border-2 border-white ${
@@ -54,7 +54,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab })
             <button
               key={tab.id}
               onClick={() => onSelectTab(tab.id)}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition-all duration-150 min-w-[58px] ${
+              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl transition-all duration-150 flex-1 max-w-[70px] ${
                 isActive ? 'text-[#1687C7]' : 'text-[#6C8795] hover:text-[#193B4D]'
               }`}
             >
@@ -63,10 +63,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab })
                   isActive ? 'bg-[#E7F7FD] text-[#1687C7]' : ''
                 }`}
               >
-                <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5px]' : ''}`} />
+                <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${isActive ? 'stroke-[2.5px]' : ''}`} />
               </div>
               <span
-                className={`text-[10px] mt-0.5 tracking-tight transition-all ${
+                className={`text-[10px] mt-0.5 tracking-tight transition-all whitespace-nowrap ${
                   isActive ? 'font-bold text-[#1687C7]' : 'font-medium'
                 }`}
               >
