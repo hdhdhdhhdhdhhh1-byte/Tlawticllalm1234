@@ -16,48 +16,9 @@ export const LatestHonorsSection: React.FC<LatestHonorsSectionProps> = ({
     const fetchHonors = async () => {
       try {
         const list = await adminService.getReciterHonors();
-        setHonors(
-          list.length > 0
-            ? list.slice(0, 4)
-            : [
-                {
-                  id: 'hon-1',
-                  reciterId: 'reciter-1',
-                  reciterName: 'الشيخ عبد الله بن أحمد',
-                  reciterAvatar:
-                    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&fit=crop&crop=face',
-                  rewardTitle: 'وسام إتقان التجويد والأداء المتميز',
-                  rewardCategory: 'TAJWEED_EXCELLENCE',
-                  citationNote: 'تقديرًا لحسن الإتقان والخشوع في تلاوة سورة مريم برواية حفص عن عاصم.',
-                  awardedAt: new Date().toISOString()
-                },
-                {
-                  id: 'hon-2',
-                  reciterId: 'reciter-2',
-                  reciterName: 'القارئ بلال الجزائري',
-                  reciterAvatar:
-                    'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&fit=crop&crop=face',
-                  rewardTitle: 'وسام التميز برواية ورش عن نافع',
-                  rewardCategory: 'EDITORIAL_HONOR',
-                  citationNote: 'اعتماد رسمي للتلاوة العذبة برواية ورش من طريق الأزرق.',
-                  awardedAt: new Date(Date.now() - 2 * 86400000).toISOString()
-                }
-              ]
-        );
+        setHonors(list.slice(0, 4));
       } catch {
-        setHonors([
-          {
-            id: 'hon-1',
-            reciterId: 'reciter-1',
-            reciterName: 'الشيخ عبد الله بن أحمد',
-            reciterAvatar:
-              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&fit=crop&crop=face',
-            rewardTitle: 'وسام إتقان التجويد والأداء المتميز',
-            rewardCategory: 'TAJWEED_EXCELLENCE',
-            citationNote: 'تقديرًا لحسن الإتقان والخشوع في تلاوة سورة مريم برواية حفص عن عاصم.',
-            awardedAt: new Date().toISOString()
-          }
-        ]);
+        setHonors([]);
       } finally {
         setLoading(false);
       }

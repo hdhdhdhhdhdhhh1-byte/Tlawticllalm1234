@@ -29,55 +29,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           const publishedAnnos = annoList.filter((a) => a.isPublished);
           const publishedComps = compList.filter((c) => c.isPublished);
 
-          setAnnouncements(
-            publishedAnnos.length > 0
-              ? publishedAnnos
-              : [
-                  {
-                    id: 'anno-1',
-                    title: 'إطلاق منصة تلاوتك للعالم الرسمية المعتمدة',
-                    body: 'نرحب بجميع القراء والمستمعين من شتى أقطار العالم في بيئة قرآنية متميزة تمكنك من الاستماع والتسجيل بجودة صوتية عالية.',
-                    imagePath: 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?w=800&fit=crop&q=80',
-                    isPublished: true,
-                    createdAt: new Date().toISOString()
-                  },
-                  {
-                    id: 'anno-2',
-                    title: 'فتح باب استقبال التلاوات بروايتي ورش وقالون عن نافع',
-                    body: 'تعلن اللجنة العلمية عن فتح باب التقديم لتسجيل التلاوات بمختلف الروايات المتواترة مع تدقيق وضبط مخارج الحروف وأحكام التجويد.',
-                    imagePath: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&fit=crop&q=80',
-                    isPublished: true,
-                    createdAt: new Date(Date.now() - 86400000).toISOString()
-                  }
-                ]
-          );
-
-          setCompetitions(
-            publishedComps.length > 0
-              ? publishedComps
-              : [
-                  {
-                    id: 'comp-1',
-                    title: 'مسابقة أصوات السماء لتلاوة سورة مريم',
-                    description: 'مسابقة عالمية مفتوحة لجميع القراء للتنافس على أفضل تلاوة خاشعة مرتلة لسورة مريم مع أوسمة شرفية معتمدة.',
-                    imagePath: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&fit=crop&q=80',
-                    startAt: new Date().toISOString(),
-                    endAt: new Date(Date.now() + 15 * 86400000).toISOString(),
-                    isPublished: true,
-                    createdAt: new Date().toISOString()
-                  },
-                  {
-                    id: 'comp-2',
-                    title: 'تحدي إتقان التجويد وأحكام النون والميم',
-                    description: 'فرصة لتسجيل التلاوات مع التركيز على دقة تطبيق أحكام الإخفاء والإدغام والقلب، بإشراف شيوخ مجازين.',
-                    imagePath: 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?w=800&fit=crop&q=80',
-                    startAt: new Date().toISOString(),
-                    endAt: new Date(Date.now() + 30 * 86400000).toISOString(),
-                    isPublished: true,
-                    createdAt: new Date().toISOString()
-                  }
-                ]
-          );
+          setAnnouncements(publishedAnnos);
+          setCompetitions(publishedComps);
         }
       } catch (e) {
         console.warn('Hero section fetch fallback:', e);

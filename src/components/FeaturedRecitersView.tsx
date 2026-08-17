@@ -229,6 +229,11 @@ export const FeaturedRecitersView: React.FC<FeaturedRecitersViewProps> = ({
               </div>
             </div>
           ))}
+          {competitions.length === 0 && (
+            <div className="col-span-full py-12 text-center text-[#6C8795] text-xs">
+              لا توجد مسابقات نشطة حاليًا
+            </div>
+          )}
         </div>
       )}
 
@@ -259,6 +264,11 @@ export const FeaturedRecitersView: React.FC<FeaturedRecitersViewProps> = ({
               </div>
             </div>
           ))}
+          {announcements.length === 0 && (
+            <div className="py-12 text-center text-[#6C8795] text-xs">
+              لا توجد إعلانات منشورة حاليًا
+            </div>
+          )}
         </div>
       )}
     </div>

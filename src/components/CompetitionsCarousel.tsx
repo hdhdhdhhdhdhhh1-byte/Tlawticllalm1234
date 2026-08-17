@@ -27,52 +27,9 @@ export const CompetitionsCarousel: React.FC<CompetitionsCarouselProps> = ({
       try {
         const list = await adminService.getCompetitions();
         const published = list.filter((c) => c.isPublished);
-        setCompetitions(
-          published.length > 0
-            ? published
-            : [
-                {
-                  id: 'comp-1',
-                  title: 'مسابقة أصوات السماء لتلاوة سورة مريم',
-                  description:
-                    'مسابقة عالمية مفتوحة لجميع القراء للتنافس على أفضل تلاوة خاشعة مرتلة لسورة مريم مع جوائز تقديرية وأوسمة شرفية معتمدة.',
-                  imagePath:
-                    'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&fit=crop&q=80',
-                  startAt: new Date().toISOString(),
-                  endAt: new Date(Date.now() + 15 * 86400000).toISOString(),
-                  isPublished: true,
-                  createdAt: new Date().toISOString()
-                },
-                {
-                  id: 'comp-2',
-                  title: 'تحدي إتقان التجويد وأحكام النون الساكنة والتنوين',
-                  description:
-                    'فرصة لتسجيل التلاوات مع التركيز على دقة تطبيق أحكام الإخفاء والإدغام والقلب، مع مراجعة دقيقة من نخبة من الشيوخ المجازين.',
-                  imagePath:
-                    'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?w=800&fit=crop&q=80',
-                  startAt: new Date().toISOString(),
-                  endAt: new Date(Date.now() + 30 * 86400000).toISOString(),
-                  isPublished: true,
-                  createdAt: new Date().toISOString()
-                }
-              ]
-        );
+        setCompetitions(published);
       } catch {
-        // Fallback
-        setCompetitions([
-          {
-            id: 'comp-1',
-            title: 'مسابقة أصوات السماء لتلاوة سورة مريم',
-            description:
-              'مسابقة عالمية مفتوحة لجميع القراء للتنافس على أفضل تلاوة خاشعة مرتلة لسورة مريم مع جوائز تقديرية وأوسمة شرفية معتمدة.',
-            imagePath:
-              'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&fit=crop&q=80',
-            startAt: new Date().toISOString(),
-            endAt: new Date(Date.now() + 15 * 86400000).toISOString(),
-            isPublished: true,
-            createdAt: new Date().toISOString()
-          }
-        ]);
+        setCompetitions([]);
       } finally {
         setLoading(false);
       }

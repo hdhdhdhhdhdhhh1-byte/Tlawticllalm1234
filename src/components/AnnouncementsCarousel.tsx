@@ -20,49 +20,9 @@ export const AnnouncementsCarousel: React.FC = () => {
       try {
         const list = await adminService.getAnnouncements();
         const published = list.filter((a) => a.isPublished);
-        setAnnouncements(
-          published.length > 0
-            ? published
-            : [
-                {
-                  id: 'anno-1',
-                  title: 'إطلاق النسخة العالمية المحدثة لمنصة تلاوتك للعالم',
-                  content:
-                    'نرحب بجميع القراء والمستمعين من شتى أقطار العالم في بيئة قرآنية متميزة تمكنك من الاستماع والتسجيل بجودة صوتية عالية وخوادم سريعة.',
-                  imagePath:
-                    'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?w=800&fit=crop&q=80',
-                  isPublished: true,
-                  isFeatured: true,
-                  createdAt: new Date().toISOString()
-                },
-                {
-                  id: 'anno-2',
-                  title: 'فتح باب استقبال التلاوات بروايتي ورش وقالون عن نافع',
-                  content:
-                    'تعلن اللجنة العلمية في المنصة عن فتح باب التقديم لتسجيل التلاوات بمختلف الروايات المتواترة مع تدقيق وضبط مخارج الحروف وأحكام التجويد.',
-                  imagePath:
-                    'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&fit=crop&q=80',
-                  isPublished: true,
-                  isFeatured: true,
-                  createdAt: new Date(Date.now() - 86400000).toISOString()
-                }
-              ]
-        );
+        setAnnouncements(published);
       } catch {
-        // Mock fallback
-        setAnnouncements([
-          {
-            id: 'anno-1',
-            title: 'إطلاق النسخة العالمية المحدثة لمنصة تلاوتك للعالم',
-            content:
-              'نرحب بجميع القراء والمستمعين من شتى أقطار العالم في بيئة قرآنية متميزة تمكنك من الاستماع والتسجيل بجودة صوتية عالية وخوادم سريعة.',
-            imagePath:
-              'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?w=800&fit=crop&q=80',
-            isPublished: true,
-            isFeatured: true,
-            createdAt: new Date().toISOString()
-          }
-        ]);
+        setAnnouncements([]);
       } finally {
         setLoading(false);
       }

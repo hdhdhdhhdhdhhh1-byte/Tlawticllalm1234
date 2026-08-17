@@ -196,18 +196,7 @@ export class UserService {
       if (stored) {
         this.notifications = JSON.parse(stored);
       } else {
-        // Welcome notification on first visit
-        this.notifications = [
-          {
-            id: 'notif_welcome',
-            installationId: this.getInstallationId(),
-            title: 'مرحبًا بك في منصة تلاوتك للعالم',
-            body: 'منصة عالمية متخصصة للاستماع لتلاوات القرآن الكريم العذبة ومشاركة تلاواتك واعتمادها.',
-            notificationType: 'SYSTEM_BROADCAST',
-            isRead: false,
-            createdAt: new Date().toISOString()
-          }
-        ];
+        this.notifications = [];
         localStorage.setItem(USER_NOTIFICATIONS_KEY, JSON.stringify(this.notifications));
       }
     } catch {

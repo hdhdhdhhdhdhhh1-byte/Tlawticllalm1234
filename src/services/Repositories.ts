@@ -8,7 +8,6 @@ import {
   Announcement,
   ReciterHonor
 } from '../types';
-import { MOCK_RECITERS, MOCK_RECITATIONS, INITIAL_SUBMISSIONS } from '../data/mockData';
 import { SupabaseService } from './SupabaseService';
 import { userService } from './UserService';
 
@@ -79,11 +78,11 @@ export interface ISubmissionRepository {
 }
 
 // ============================================================================
-// HYBRID REPOSITORY IMPLEMENTATION (SUPABASE + MOCK FALLBACK)
+// HYBRID REPOSITORY IMPLEMENTATION (SUPABASE + CLEAN LOCAL MEMORY)
 // ============================================================================
 
 class HybridReciterRepository implements IReciterRepository {
-  private reciters: Reciter[] = [...MOCK_RECITERS];
+  private reciters: Reciter[] = [];
   private listeners: Set<(reciters: Reciter[]) => void> = new Set();
 
   getRecitersStream(onUpdate?: (reciters: Reciter[]) => void): () => void {
@@ -119,10 +118,6 @@ class HybridReciterRepository implements IReciterRepository {
           },
           createdAt: d.created_at || new Date().toISOString()
         }));
-      }
-      // If Supabase call failed (returned null / network error), fall back safely to local seed data
-      if (data === null) {
-        return [...this.reciters];
       }
       return [];
     }
@@ -160,21 +155,10 @@ class HybridReciterRepository implements IReciterRepository {
 }
 
 class HybridRecitationRepository implements IRecitationRepository {
-  private recitations: Recitation[] = [...MOCK_RECITATIONS];
+  private recitations: Recitation[] = [];
   private userLikesMap: Map<string, Set<string>> = new Map();
   private recordedEvents: ListenEvent[] = [];
   private listeners: Set<(recitations: Recitation[]) => void> = new Set();
-
-  constructor() {
-    const defaultUserId = 'user_current';
-    const seedLikes = new Set(['rec-2', 'rec-3', 'rec-8']);
-    this.userLikesMap.set(defaultUserId, seedLikes);
-
-    this.recitations = this.recitations.map((r) => ({
-      ...r,
-      isLiked: seedLikes.has(r.id)
-    }));
-  }
 
   getRecitationsStream(onUpdate?: (recitations: Recitation[]) => void): () => void {
     if (onUpdate) {
@@ -223,10 +207,6 @@ class HybridRecitationRepository implements IRecitationRepository {
           createdAt: d.published_at || d.created_at || new Date().toISOString()
         }));
       }
-      // If Supabase call failed (network error / returned null), fall back safely to local seed data
-      if (data === null) {
-        return [...this.recitations];
-      }
       return [];
     }
     return [...this.recitations];
@@ -266,11 +246,6 @@ class HybridRecitationRepository implements IRecitationRepository {
           description: d.description || '',
           createdAt: d.published_at || d.created_at || new Date().toISOString()
         }));
-      }
-      if (data === null) {
-        return this.recitations
-          .filter((r) => r.reciterId === reciterId)
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       }
       return [];
     }
@@ -397,7 +372,7 @@ class HybridStatisticsRepository implements IStatisticsRepository {
 }
 
 class HybridSubmissionRepository implements ISubmissionRepository {
-  private submissions: RecitationSubmission[] = [...INITIAL_SUBMISSIONS];
+  private submissions: RecitationSubmission[] = [];
   private listeners: Set<(subs: RecitationSubmission[]) => void> = new Set();
 
   async getUserSubmissions(): Promise<RecitationSubmission[]> {
@@ -477,19 +452,9 @@ class HybridCompetitionRepository implements ICompetitionRepository {
   async getPublishedCompetitions(): Promise<Competition[]> {
     if (currentDataSourceMode === DataSourceMode.SUPABASE) {
       const data = await SupabaseService.fetchPublicCompetitions();
-      if (data && data.length > 0) return data;
+      if (data && Array.isArray(data)) return data;
     }
-    return [
-      {
-        id: 'comp-1',
-        title: 'مسابقة تلاوتك الكبرى - أصوات من العالم',
-        description: 'المسابقة الدولية الأولى لاكتشاف الأصوات الندية في تلاوة القرآن الكريم بمختلف الروايات.',
-        startAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-        endAt: new Date(Date.now() + 30 * 86400000).toISOString(),
-        isPublished: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
+    return [];
   }
 }
 
@@ -497,18 +462,9 @@ class HybridAnnouncementRepository implements IAnnouncementRepository {
   async getPublishedAnnouncements(): Promise<Announcement[]> {
     if (currentDataSourceMode === DataSourceMode.SUPABASE) {
       const data = await SupabaseService.fetchPublicAnnouncements();
-      if (data && data.length > 0) return data;
+      if (data && Array.isArray(data)) return data;
     }
-    return [
-      {
-        id: 'ann-1',
-        title: 'افتتاح منصة تلاوتك للعالم رسميًا',
-        body: 'نرحب بجميع القراء والمستمعين من مختلف أرجاء العالم للاستماع للتلاوات القرآنية وإرسال التسجيلات للمراجعة والاعتماد.',
-        isPublished: true,
-        publishedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString()
-      }
-    ];
+    return [];
   }
 }
 
@@ -516,7 +472,7 @@ class HybridHonorRepository implements IHonorRepository {
   async getReciterHonors(reciterId?: string): Promise<ReciterHonor[]> {
     if (currentDataSourceMode === DataSourceMode.SUPABASE) {
       const data = await SupabaseService.fetchPublicReciterHonors(reciterId);
-      if (data && data.length > 0) return data;
+      if (data && Array.isArray(data)) return data;
     }
     return [];
   }

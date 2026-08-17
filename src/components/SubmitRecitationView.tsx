@@ -16,7 +16,7 @@ import {
   X,
   Music
 } from 'lucide-react';
-import { SURAH_LIST, RIWAYAT_OPTIONS } from '../data/mockData';
+import { SURAH_LIST, RIWAYAT_OPTIONS } from '../data/quranSurahs';
 import { CountrySelectField } from './CountrySelectField';
 import { RecitationSubmission } from '../types';
 import { SupabaseService } from '../services/SupabaseService';
