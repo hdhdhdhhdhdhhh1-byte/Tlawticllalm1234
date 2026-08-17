@@ -342,9 +342,10 @@ class HybridRecitationRepository implements IRecitationRepository {
     this.recordedEvents.push(validEvent);
 
     if (currentDataSourceMode === DataSourceMode.SUPABASE) {
+      const installId = typeof window !== 'undefined' ? userService.getInstallationId() : 'user_current';
       await SupabaseService.recordListenEvent(
         event.recitationId,
-        'user_current',
+        installId,
         event.durationSeconds || 5,
         event.completed || false
       );

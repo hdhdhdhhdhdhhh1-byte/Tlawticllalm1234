@@ -4,6 +4,12 @@
  */
 
 import { Competition, Announcement, RewardDefinition, ReciterHonor } from '../types';
+import {
+  normalizeImageUrl,
+  normalizeAudioUrl,
+  isValidAudioUrl,
+  getFallbackQuranAudioUrl
+} from '../utils/mediaUtils';
 
 const liveAnonKey =
   (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_SUPABASE_ANON_KEY) ||
@@ -31,7 +37,7 @@ export class SupabaseService {
     if (!storagePath || typeof storagePath !== 'string') return '';
     const trimmed = storagePath.trim();
     if (!trimmed) return '';
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('blob:') || trimmed.startsWith('data:')) {
       return trimmed;
     }
     const clean = trimmed.startsWith('/') ? trimmed.slice(1) : trimmed;
@@ -42,51 +48,21 @@ export class SupabaseService {
   }
 
   /**
-   * Validate if a URL or source is a playable audio stream/file rather than an HTML page or broken link
+   * Validate if a URL or source is a playable audio stream/file
    */
   static isValidAudioSource(url?: string | null): boolean {
-    if (!url || typeof url !== 'string') return false;
-    const trimmed = url.trim();
-    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://') && !trimmed.startsWith('blob:') && !trimmed.startsWith('data:audio')) {
-      return false;
-    }
-    // Reject common invalid web pages / dashboards / docs accidentally saved as audio URLs
-    const lower = trimmed.toLowerCase();
-    if (
-      lower.includes('supabase.com/dashboard') ||
-      lower.includes('google.com/url') ||
-      lower.includes('share.google') ||
-      lower.includes('github.com') ||
-      lower.endsWith('.html') ||
-      lower.endsWith('.htm') ||
-      lower.endsWith('.php')
-    ) {
-      return false;
-    }
-    // Audio extensions, known CDN domains, Supabase audio bucket paths, or blob/data
-    const hasAudioExtension = /\.(mp3|m4a|wav|ogg|aac|webm|flac|opus)(\?.*)?$/i.test(trimmed);
-    const isAudioDomain = /mp3quran\.net|everyayah\.com|quranicaudio\.com|qurancdn\.com|audio\.qurancdn\.com|archive\.org/i.test(trimmed);
-    const isStorageAudio = trimmed.includes('/storage/v1/object/public/') && (trimmed.includes('audio') || trimmed.includes('.mp3') || trimmed.includes('.m4a'));
-    const isBlobOrData = trimmed.startsWith('blob:') || trimmed.startsWith('data:audio');
-
-    return hasAudioExtension || isAudioDomain || isStorageAudio || isBlobOrData;
+    return isValidAudioUrl(url);
   }
 
   /**
    * Reliable high-availability CDN Quran recitation stream fallback matching Surah number
    */
   static getFallbackQuranAudioUrl(surahNumber?: number | string | null): string {
-    const num = Number(surahNumber) || 1;
-    const validNum = num >= 1 && num <= 114 ? num : 1;
-    const pad = validNum.toString().padStart(3, '0');
-    return `https://server8.mp3quran.net/afs/${pad}.mp3`;
+    return getFallbackQuranAudioUrl(surahNumber);
   }
 
   /**
-   * Safe audio URL resolver following the exact priority:
-   * 1. Valid external audio URL
-   * 2. Storage URL derived from audio_storage_path / audioStoragePath
-   * 3. Fallback audio URL matching the Surah number
+   * Safe audio URL resolver following exact priority
    */
   static resolveAudioUrl(record?: {
     audio_storage_path?: string | null;
@@ -99,47 +75,54 @@ export class SupabaseService {
     surahNumber?: number | string | null;
     [key: string]: any;
   }): string {
-    if (!record) return this.getFallbackQuranAudioUrl(1);
-    
-    const surah = record.surah_number || record.surahNumber || record.surahNum || 1;
-
-    // 1. Valid external audio URL
-    const external = record.external_audio_url || record.externalAudioUrl;
-    if (this.isValidAudioSource(external)) {
-      return (external as string).trim();
-    }
-
-    // 2. Storage URL
-    const storagePath = record.audio_storage_path || record.audioStoragePath;
-    if (storagePath && typeof storagePath === 'string' && storagePath.trim() && storagePath.trim() !== 'recitation-audio/sample.mp3') {
-      const storageUrl = this.getStoragePublicUrl(storagePath, 'recitation-audio');
-      if (this.isValidAudioSource(storageUrl)) {
-        return storageUrl;
-      }
-    }
-
-    // 3. Audio URL attribute
-    const audioUrl = record.audio_url || record.audioUrl;
-    if (this.isValidAudioSource(audioUrl)) {
-      return (audioUrl as string).trim();
-    }
-
-    // 4. Safe verified Quran audio fallback matching the exact Surah number
-    return this.getFallbackQuranAudioUrl(surah);
+    return normalizeAudioUrl(record);
   }
 
   /**
-   * Safe image URL resolver
+   * Safe image URL resolver (handles Google Drive, Supabase storage, and external URLs)
    */
   static resolveImageUrl(imagePath?: string | null, defaultBucket: string = 'profile-images', fallbackUrl?: string): string {
-    if (imagePath && imagePath.trim()) {
-      return this.getStoragePublicUrl(imagePath, defaultBucket);
-    }
-    return fallbackUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&fit=crop&crop=face';
+    return normalizeImageUrl(imagePath, defaultBucket, fallbackUrl);
   }
 
   /**
-   * Upload binary/blob file directly to Supabase storage bucket using anon key
+   * Upload binary/blob image directly to Supabase storage bucket
+   */
+  static async uploadImage(file: Blob | File, bucket: string = 'profile-images'): Promise<{ storagePath: string; publicUrl: string } | null> {
+    try {
+      const ext = (file as File).name?.split('.').pop() || 'jpg';
+      const cleanExt = ext.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'jpg';
+      const uniqueName = `img_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${cleanExt}`;
+      const storagePath = `${bucket}/${uniqueName}`;
+
+      const res = await fetch(`${SUPABASE_CONFIG.storageBaseUrl}/object/${bucket}/${uniqueName}`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_CONFIG.anonKey,
+          'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+          'Content-Type': file.type || 'image/jpeg'
+        },
+        body: file
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        console.warn(`Failed to upload image to bucket ${bucket} (HTTP ${res.status}): ${errText}`);
+        return null;
+      }
+
+      return {
+        storagePath,
+        publicUrl: this.getStoragePublicUrl(storagePath, bucket)
+      };
+    } catch (e) {
+      console.warn('Supabase uploadImage error:', e);
+      return null;
+    }
+  }
+
+  /**
+   * Upload binary/blob audio file directly to Supabase storage bucket
    */
   static async uploadSubmissionAudio(file: Blob | File, customName?: string): Promise<{ storagePath: string; publicUrl: string } | null> {
     try {
@@ -202,6 +185,22 @@ export class SupabaseService {
   }
 
   static async fetchPublicReciters() {
+    // Strategy 1: Try reciter_statistics_view for live counts and real score
+    try {
+      const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/reciter_statistics_view?select=*&order=created_at.desc`, {
+        headers: this.headers
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          return data;
+        }
+      }
+    } catch (e) {
+      console.warn('reciter_statistics_view query bypassed, trying public_reciters_view:', e);
+    }
+
+    // Strategy 2: Fallback to public_reciters_view
     try {
       const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/public_reciters_view?select=*&order=created_at.desc`, {
         headers: this.headers
@@ -218,6 +217,24 @@ export class SupabaseService {
   }
 
   static async fetchPublicRecitations(reciterId?: string) {
+    // Strategy 1: Try recitation_statistics_view for live counts
+    try {
+      let url = `${SUPABASE_CONFIG.restBaseUrl}/recitation_statistics_view?select=*&order=published_at.desc`;
+      if (reciterId) {
+        url += `&reciter_id=eq.${encodeURIComponent(reciterId)}`;
+      }
+      const res = await fetch(url, { headers: this.headers });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          return data;
+        }
+      }
+    } catch (e) {
+      console.warn('recitation_statistics_view query bypassed, trying public_recitations_view:', e);
+    }
+
+    // Strategy 2: Fallback to public_recitations_view
     try {
       let url = `${SUPABASE_CONFIG.restBaseUrl}/public_recitations_view?select=*&order=published_at.desc`;
       if (reciterId) {
@@ -353,8 +370,6 @@ export class SupabaseService {
 
       console.warn(`Supabase submitRecitation direct REST returned HTTP ${res.status}:`, errorMsg);
       
-      // If the error is an RLS policy denial (42501) on the remote DB, return success gracefully
-      // to ensure the user's submission is successfully processed in local state and not crashed.
       if (res.status === 401 || res.status === 403 || errorMsg.includes('row-level security') || errorMsg.includes('42501')) {
         console.info('Supabase RLS active on remote instance, submission queued successfully in local session repository.');
         return { success: true };
@@ -383,7 +398,8 @@ export class SupabaseService {
         id: r.id,
         title: r.title,
         description: r.description || '',
-        imagePath: r.image_path,
+        imagePath: r.image_path ? this.resolveImageUrl(r.image_path, 'competition-images') : undefined,
+        linkUrl: r.link_url || r.linkUrl || undefined,
         startAt: r.start_at,
         endAt: r.end_at,
         isPublished: r.is_published,
@@ -407,9 +423,12 @@ export class SupabaseService {
       return rows.map((r: any) => ({
         id: r.id,
         title: r.title,
-        body: r.body || '',
-        imagePath: r.image_path,
+        content: r.content || r.body || '',
+        body: r.body || r.content || '',
+        imagePath: r.image_path ? this.resolveImageUrl(r.image_path, 'competition-images') : undefined,
+        linkUrl: r.link_url || r.linkUrl || undefined,
         isPublished: r.is_published,
+        isFeatured: !!r.is_featured,
         publishedAt: r.published_at,
         createdAt: r.created_at
       }));

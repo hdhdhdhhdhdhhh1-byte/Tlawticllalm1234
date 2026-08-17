@@ -311,8 +311,30 @@ export class UserService {
     localStorage.setItem(USER_NOTIFICATIONS_KEY, JSON.stringify(this.notifications));
     this.notifyNotificationListeners();
 
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (isUUID) {
+      try {
+        fetch(`${SUPABASE_CONFIG.restBaseUrl}/user_notifications?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: {
+            'apikey': SUPABASE_CONFIG.anonKey,
+            'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ is_read: true })
+        }).catch(() => {});
+      } catch {}
+    }
+  }
+
+  public markAllNotificationsAsRead() {
+    this.notifications = this.notifications.map((n) => ({ ...n, isRead: true }));
+    localStorage.setItem(USER_NOTIFICATIONS_KEY, JSON.stringify(this.notifications));
+    this.notifyNotificationListeners();
+
     try {
-      fetch(`${SUPABASE_CONFIG.restBaseUrl}/user_notifications?id=eq.${encodeURIComponent(id)}`, {
+      const installId = this.getInstallationId();
+      fetch(`${SUPABASE_CONFIG.restBaseUrl}/user_notifications?installation_id=eq.${encodeURIComponent(installId)}&is_read=eq.false`, {
         method: 'PATCH',
         headers: {
           'apikey': SUPABASE_CONFIG.anonKey,
@@ -322,12 +344,6 @@ export class UserService {
         body: JSON.stringify({ is_read: true })
       }).catch(() => {});
     } catch {}
-  }
-
-  public markAllNotificationsAsRead() {
-    this.notifications = this.notifications.map((n) => ({ ...n, isRead: true }));
-    localStorage.setItem(USER_NOTIFICATIONS_KEY, JSON.stringify(this.notifications));
-    this.notifyNotificationListeners();
   }
 
   public getUnreadNotificationsCount(): number {

@@ -125,6 +125,12 @@ fun TilawatakApp(
             unselectedIcon = Icons.Outlined.Mic
         ),
         BottomNavItem(
+            route = Screen.Featured.route,
+            title = "أبرز القراء",
+            selectedIcon = Icons.Filled.EmojiEvents,
+            unselectedIcon = Icons.Outlined.EmojiEvents
+        ),
+        BottomNavItem(
             route = Screen.About.route,
             title = "عن التطبيق",
             selectedIcon = Icons.Filled.Info,

@@ -452,6 +452,33 @@ class AdminServiceImpl {
   async getDashboardStats(): Promise<AdminDashboardStats> {
     const authHeaders = this.getAuthHeaders();
 
+    // Strategy 1: Try get_admin_dashboard_metrics RPC for server-calculated live metrics
+    try {
+      const rpcRes = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/rpc/get_admin_dashboard_metrics`, {
+        method: 'POST',
+        headers: authHeaders
+      });
+      if (rpcRes.ok) {
+        const data = await rpcRes.json();
+        if (data && typeof data === 'object') {
+          return {
+            totalReciters: Number(data.totalReciters) || 0,
+            publishedReciters: Number(data.publishedReciters) || 0,
+            totalRecitations: Number(data.totalRecitations) || 0,
+            publishedRecitations: Number(data.publishedRecitations) || 0,
+            pendingSubmissions: Number(data.pendingSubmissions) || 0,
+            totalListens: Number(data.totalListens) || 0,
+            totalLikes: Number(data.totalLikes) || 0,
+            activeCompetitions: Number(data.activeCompetitions) || 0,
+            totalUsers: Number(data.totalUsers) || 0
+          };
+        }
+      }
+    } catch (e) {
+      console.warn('RPC get_admin_dashboard_metrics failed, falling back to direct queries:', e);
+    }
+
+    // Strategy 2: Direct REST queries
     const fetchJsonArray = async (endpoint: string, fallbackEndpoint?: string): Promise<any[]> => {
       try {
         const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/${endpoint}`, {
@@ -489,14 +516,16 @@ class AdminServiceImpl {
         pendingData,
         listensData,
         likesData,
-        compsData
+        compsData,
+        usersData
       ] = await Promise.all([
         fetchJsonArray('reciters?select=id,is_published', 'public_reciters_view?select=id'),
         fetchJsonArray('recitations?select=id,status', 'public_recitations_view?select=id'),
         fetchJsonArray('recitation_submissions?status=eq.PENDING&select=id'),
         fetchJsonArray('listen_events?select=id'),
         fetchJsonArray('likes?select=recitation_id'),
-        fetchJsonArray('competitions?is_published=eq.true&select=id')
+        fetchJsonArray('competitions?is_published=eq.true&select=id'),
+        fetchJsonArray('user_profiles?select=id')
       ]);
 
       const totalReciters = recitersData.length;
@@ -513,7 +542,8 @@ class AdminServiceImpl {
         pendingSubmissions: pendingData.length,
         totalListens: listensData.length,
         totalLikes: likesData.length,
-        activeCompetitions: compsData.length
+        activeCompetitions: compsData.length,
+        totalUsers: usersData.length
       };
     } catch (e) {
       console.error('Failed to fetch dashboard stats:', e);
@@ -525,10 +555,12 @@ class AdminServiceImpl {
         pendingSubmissions: 0,
         totalListens: 0,
         totalLikes: 0,
-        activeCompetitions: 0
+        activeCompetitions: 0,
+        totalUsers: 0
       };
     }
   }
+
 
   // ============================================================================
   // 3. RECITATION SUBMISSIONS MODERATION
@@ -861,6 +893,19 @@ class AdminServiceImpl {
   }
 
   async deleteReciter(id: string): Promise<void> {
+    // Strategy 1: Try secure cascade RPC admin_delete_reciter
+    try {
+      const rpcRes = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/rpc/admin_delete_reciter`, {
+        method: 'POST',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ p_id: id })
+      });
+      if (rpcRes.ok) return;
+    } catch (e) {
+      console.warn('RPC admin_delete_reciter bypassed, falling back to direct DELETE:', e);
+    }
+
+    // Strategy 2: Direct REST DELETE
     const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/reciters?id=eq.${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders()
@@ -880,6 +925,7 @@ class AdminServiceImpl {
       throw new Error(errorMsg);
     }
   }
+
 
   // ============================================================================
   // 5. RECITATIONS MANAGEMENT
@@ -1039,6 +1085,19 @@ class AdminServiceImpl {
   }
 
   async deleteRecitation(id: string): Promise<void> {
+    // Strategy 1: Try secure cascade RPC admin_delete_recitation
+    try {
+      const rpcRes = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/rpc/admin_delete_recitation`, {
+        method: 'POST',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ p_id: id })
+      });
+      if (rpcRes.ok) return;
+    } catch (e) {
+      console.warn('RPC admin_delete_recitation bypassed, falling back to direct DELETE:', e);
+    }
+
+    // Strategy 2: Direct REST DELETE
     const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/recitations?id=eq.${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders()
@@ -1058,6 +1117,7 @@ class AdminServiceImpl {
       throw new Error(errorMsg);
     }
   }
+
 
   // ============================================================================
   // 6. ANNOUNCEMENTS
@@ -1164,6 +1224,19 @@ class AdminServiceImpl {
   }
 
   async deleteAnnouncement(id: string): Promise<void> {
+    // Strategy 1: Try secure RPC admin_delete_announcement
+    try {
+      const rpcRes = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/rpc/admin_delete_announcement`, {
+        method: 'POST',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ p_id: id })
+      });
+      if (rpcRes.ok) return;
+    } catch (e) {
+      console.warn('RPC admin_delete_announcement bypassed, falling back to direct DELETE:', e);
+    }
+
+    // Strategy 2: Direct REST DELETE
     const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/announcements?id=eq.${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders()
@@ -1183,6 +1256,7 @@ class AdminServiceImpl {
       throw new Error(errorMsg);
     }
   }
+
 
   // ============================================================================
   // 7. COMPETITIONS
@@ -1299,6 +1373,19 @@ class AdminServiceImpl {
   }
 
   async deleteCompetition(id: string): Promise<void> {
+    // Strategy 1: Try secure RPC admin_delete_competition
+    try {
+      const rpcRes = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/rpc/admin_delete_competition`, {
+        method: 'POST',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ p_id: id })
+      });
+      if (rpcRes.ok) return;
+    } catch (e) {
+      console.warn('RPC admin_delete_competition bypassed, falling back to direct DELETE:', e);
+    }
+
+    // Strategy 2: Direct REST DELETE
     const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/competitions?id=eq.${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders()
@@ -1318,6 +1405,7 @@ class AdminServiceImpl {
       throw new Error(errorMsg);
     }
   }
+
 
   // ============================================================================
   // 8. REWARDS & HONORS
@@ -1617,21 +1705,38 @@ class AdminServiceImpl {
   }
 
   async markNotificationAsRead(id: string): Promise<void> {
-    const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/admin_notifications?id=eq.${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify({ is_read: true })
-    });
-    if (!res.ok) throw new Error(`Failed to mark notification read (HTTP ${res.status})`);
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (!isUUID) {
+      // Local or fallback notification ID, update handled locally
+      return;
+    }
+    try {
+      const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/admin_notifications?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ is_read: true })
+      });
+      if (!res.ok) {
+        console.warn(`Supabase markNotificationAsRead returned HTTP ${res.status}`);
+      }
+    } catch (e) {
+      console.warn('Failed to mark notification read on remote:', e);
+    }
   }
 
   async markAllNotificationsAsRead(): Promise<void> {
-    const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/admin_notifications?is_read=eq.false`, {
-      method: 'PATCH',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify({ is_read: true })
-    });
-    if (!res.ok) throw new Error(`Failed to mark all notifications read (HTTP ${res.status})`);
+    try {
+      const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/admin_notifications?is_read=eq.false`, {
+        method: 'PATCH',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ is_read: true })
+      });
+      if (!res.ok) {
+        console.warn(`Supabase markAllNotificationsAsRead returned HTTP ${res.status}`);
+      }
+    } catch (e) {
+      console.warn('Failed to mark all notifications read on remote:', e);
+    }
   }
 
   // ============================================================================
@@ -1755,6 +1860,19 @@ class AdminServiceImpl {
   }
 
   async deleteUser(userId: string): Promise<void> {
+    // Strategy 1: Try secure RPC admin_delete_user
+    try {
+      const rpcRes = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/rpc/admin_delete_user`, {
+        method: 'POST',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ p_id: userId })
+      });
+      if (rpcRes.ok) return;
+    } catch (e) {
+      console.warn('RPC admin_delete_user bypassed, falling back to direct DELETE:', e);
+    }
+
+    // Strategy 2: Direct REST DELETE
     const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/user_profiles?id=eq.${encodeURIComponent(userId)}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders()
@@ -1763,6 +1881,30 @@ class AdminServiceImpl {
       throw new Error(`Failed to delete user profile (HTTP ${res.status})`);
     }
   }
+
+  async deleteSubmission(submissionId: string): Promise<void> {
+    // Strategy 1: Try secure RPC admin_delete_submission
+    try {
+      const rpcRes = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/rpc/admin_delete_submission`, {
+        method: 'POST',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ p_id: submissionId })
+      });
+      if (rpcRes.ok) return;
+    } catch (e) {
+      console.warn('RPC admin_delete_submission bypassed, falling back to direct DELETE:', e);
+    }
+
+    // Strategy 2: Direct REST DELETE
+    const res = await fetch(`${SUPABASE_CONFIG.restBaseUrl}/recitation_submissions?id=eq.${encodeURIComponent(submissionId)}`, {
+      method: 'DELETE',
+      headers: this.getAuthHeaders()
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to delete recitation submission (HTTP ${res.status})`);
+    }
+  }
+
 
   // ============================================================================
   // 11. STORAGE UPLOAD

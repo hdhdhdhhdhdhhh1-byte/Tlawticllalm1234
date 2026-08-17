@@ -71,22 +71,24 @@ export function AdminNotificationsView() {
   }, []);
 
   const handleMarkAsRead = async (id: string) => {
+    // Optimistic local state update
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+    );
     try {
       await adminService.markNotificationAsRead(id);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-      );
     } catch (e) {
-      console.error('Failed to mark read:', e);
+      console.warn('Failed to sync mark read on remote:', e);
     }
   };
 
   const handleMarkAllAsRead = async () => {
+    // Optimistic local state update
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
       await adminService.markAllNotificationsAsRead();
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     } catch (e) {
-      console.error('Failed to mark all read:', e);
+      console.warn('Failed to sync mark all read on remote:', e);
     }
   };
 
