@@ -29,22 +29,19 @@ BEGIN
 END $$;
 
 -- 2. Enhanced Reciter Statistics View with Real-time Scoring
+-- Preserves existing column positions (1..13) exactly as defined in Migration 008, 
+-- and safely appends ranking_score and alias columns at the end (14..19).
 CREATE OR REPLACE VIEW public.reciter_statistics_view AS
 SELECT
     rc.id AS reciter_id,
-    rc.id AS id,
     CASE
-        WHEN rc.use_pseudonym AND rc.pseudonym IS NOT NULL AND TRIM(rc.pseudonym) <> '' THEN rc.pseudonym
+        WHEN rc.use_pseudonym = TRUE AND rc.pseudonym IS NOT NULL AND TRIM(rc.pseudonym) <> '' THEN rc.pseudonym
         ELSE rc.display_name
     END AS public_name,
-    rc.display_name,
-    rc.pseudonym,
-    rc.use_pseudonym,
     rc.gender,
     rc.country,
     rc.bio,
     rc.profile_image_path,
-    rc.profile_image_path AS avatar_url,
     rc.is_verified,
     rc.is_featured,
     rc.is_published,
@@ -56,7 +53,12 @@ SELECT
         (COALESCE(COUNT(DISTINCT l.id), 0) * 3) +
         (COALESCE(COUNT(DISTINCT le.id), 0) * 1) +
         (COALESCE(COUNT(DISTINCT r.id), 0) * 5)
-    ) AS ranking_score
+    ) AS ranking_score,
+    rc.id AS id,
+    rc.display_name,
+    rc.pseudonym,
+    rc.use_pseudonym,
+    rc.profile_image_path AS avatar_url
 FROM public.reciters rc
 LEFT JOIN public.recitations r ON rc.id = r.reciter_id AND r.status = 'APPROVED'
 LEFT JOIN public.likes l ON r.id = l.recitation_id
@@ -66,35 +68,46 @@ GROUP BY rc.id, rc.display_name, rc.pseudonym, rc.use_pseudonym, rc.gender,
          rc.country, rc.bio, rc.profile_image_path, rc.is_verified, rc.is_featured,
          rc.is_published, rc.created_at;
 
+GRANT SELECT ON public.reciter_statistics_view TO anon, authenticated;
+
 -- 3. Enhanced Recitation Statistics View
+-- Preserves existing column positions (1..16) exactly as defined in Migration 008,
+-- and safely appends alias and enriched fields at the end (17..23).
 CREATE OR REPLACE VIEW public.recitation_statistics_view AS
 SELECT
     r.id AS recitation_id,
-    r.id AS id,
     r.reciter_id,
-    CASE
-        WHEN rc.use_pseudonym AND rc.pseudonym IS NOT NULL AND TRIM(rc.pseudonym) <> '' THEN rc.pseudonym
-        ELSE rc.display_name
-    END AS reciter_name,
-    rc.profile_image_path AS reciter_avatar,
-    rc.country AS reciter_country,
     r.surah_name,
     r.surah_number,
     r.ayah_start,
     r.ayah_end,
-    CONCAT(r.ayah_start, ' - ', r.ayah_end) AS ayah_range,
     r.riwayah,
     r.duration_seconds,
     r.audio_storage_path,
     r.external_audio_url,
     r.cover_image_path,
-    r.description,
     r.status,
     r.is_staff_pick,
     r.published_at,
-    r.created_at,
     COALESCE(COUNT(DISTINCT l.id), 0) AS total_likes,
-    COALESCE(COUNT(DISTINCT le.id), 0) AS total_listens
+    COALESCE(COUNT(DISTINCT le.id), 0) AS total_listens,
+    r.id AS id,
+    CASE
+        WHEN rc.use_pseudonym = TRUE AND rc.pseudonym IS NOT NULL AND TRIM(rc.pseudonym) <> '' THEN rc.pseudonym
+        ELSE rc.display_name
+    END AS reciter_name,
+    rc.profile_image_path AS reciter_avatar,
+    rc.country AS reciter_country,
+    CASE
+        WHEN r.ayah_start = 1 AND (
+            (r.surah_number = 1 AND r.ayah_end = 7) OR
+            (r.surah_number = 108 AND r.ayah_end = 3) OR
+            (r.ayah_end <= r.ayah_start)
+        ) THEN 'كاملة'
+        ELSE 'الآيات ' || r.ayah_start || ' - ' || r.ayah_end
+    END AS ayah_range,
+    r.description,
+    r.created_at
 FROM public.recitations r
 JOIN public.reciters rc ON r.reciter_id = rc.id
 LEFT JOIN public.likes l ON r.id = l.recitation_id
@@ -105,6 +118,8 @@ GROUP BY r.id, r.reciter_id, rc.display_name, rc.pseudonym, rc.use_pseudonym,
          r.ayah_start, r.ayah_end, r.riwayah, r.duration_seconds,
          r.audio_storage_path, r.external_audio_url, r.cover_image_path,
          r.description, r.status, r.is_staff_pick, r.published_at, r.created_at;
+
+GRANT SELECT ON public.recitation_statistics_view TO anon, authenticated;
 
 -- 4. RPC for Dashboard Aggregated Metrics
 CREATE OR REPLACE FUNCTION public.get_admin_dashboard_metrics()
